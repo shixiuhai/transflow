@@ -29,3 +29,12 @@ pnpm pack:cws
 ## 注意
 
 CWS 条目使用条目自己的公钥，安装后的扩展 ID 是 `fjbd...`，与 GitHub 构建的 `hpdl...` 不是同一个 ID。切换 ID 会失去原扩展本地存储；词库可通过 UUID 恢复。
+
+
+## Release 位置
+
+CWS 专用包不再挂在主 Release，避免普通用户误下。单独预发布：
+
+https://github.com/shixiuhai/transflow/releases/tag/v1.21.0-cws
+
+主 Release 只保留普通安装包 `transflow-<version>-chrome.zip` 与 `.crx`。

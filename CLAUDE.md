@@ -78,7 +78,7 @@ pnpm volc:e2e      # 扩展端到端（真实火山）
 
 - **GitHub**：已发布 <https://github.com/shixiuhai/transflow>；Release <https://github.com/shixiuhai/transflow/releases/tag/v1.0.0>；默认分支 main，commit 邮箱 `shixiuhai@shixiuhai.serv00.net`。
 - **Chrome Web Store**：需开发者账号（一次性 $5）、隐私政策 URL、≥1 张 1280×800 或 640×400 截图、权限用途说明；`<all_urls>` 会被重点审核。材料清单见 `docs/STORE.md`。
-- 可直接安装：加载 `.output/chrome-mv3`，或分发 `.output/transflow-1.0.0-chrome.zip`。
+- 可直接安装：加载 `.output/chrome-mv3`；分发用 GitHub Release 的 `transflow-<version>-chrome.zip`。
 
 ## 单词本同步（v1.4.0）
 

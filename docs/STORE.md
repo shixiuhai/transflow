@@ -12,7 +12,7 @@
 |---|---|---|
 | 开发者账号 | Google 账号 + 一次性 **$5**（最多 20 个扩展）+ 验证邮箱 | ❌ 需你注册 |
 | Manifest | 仅接受 MV3 | ✅ MV3 |
-| 包 | 构建产物 zip | ✅ `.output/transflow-1.0.0-chrome.zip` |
+| 包 | 构建产物 zip | ✅ GitHub Release（`pnpm exec wxt zip` 生成） |
 | 图标 | 128×128 PNG | ✅ `public/icon/128.png` |
 | 截图 | ≥1 张，**1280×800 或 640×400** PNG/JPEG | ⚠️ 需生成（见下） |
 | 隐私政策 | 有权限/处理用户数据时必需，公开可访问 URL | ⚠️ `docs/privacy.html` 待托管 |
