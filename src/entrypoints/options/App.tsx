@@ -105,6 +105,7 @@ export default function App() {
   const [selectionTrigger, setSelectionTrigger] = useState<'button' | 'shortcut' | 'both'>('both');
   const [selectionKeys, setSelectionKeys] = useState('t');
   const [bubbleStyle, setBubbleStyle] = useState<'auto' | 'paper' | 'glass' | 'contrast'>('paper');
+  const [pageToggle, setPageToggle] = useState(true);
   const [section, setSection] = useState<Section>('provider');
   const [others, setOthers] = useState<{ id: string; name: string; version: string }[]>([]);
   const [manageState, setManageState] = useState<'unknown' | 'ready' | 'denied'>('unknown');
@@ -136,6 +137,7 @@ export default function App() {
         setSelectionTrigger(response.data.selection.trigger);
         setSelectionKeys(response.data.selection.keys);
         setBubbleStyle(response.data.selection.bubbleStyle ?? 'paper');
+        setPageToggle(response.data.selection.pageToggle ?? true);
         setGlossaryText(formatGlossary(response.data.glossary.entries));
       }
       const current = await getUsage();
@@ -280,6 +282,7 @@ export default function App() {
             trigger: selectionTrigger,
             keys: selectionKeys,
             bubbleStyle,
+            pageToggle,
           },
           glossary: { entries: parseGlossary(glossaryText) },
         } as unknown as Partial<Settings>,
@@ -592,8 +595,12 @@ export default function App() {
             </select>
           </div>
         </div>
+        <label className="checkline">
+          <input type="checkbox" checked={pageToggle} onChange={(e) => setPageToggle(e.target.checked)} />
+          没有选中文本时，按快捷键翻译 / 还原整页
+        </label>
         <div className="hint">
-          点一下输入框再按组合键即可录制。默认是字母 t（直接按小写 t；输入法处于中文组合状态时可能不触发，可先用 Alt+t）。也可以录 r 或组合键。若同时看到 1.1.x 旧版，请在 chrome://extensions 移除旧版（ID 以 dnag 开头）。
+          点一下输入框再按组合键即可录制。默认是字母 t：选中文本时翻译选区；没有选中文本时翻译整页，再按一次还原。输入法处于中文组合状态时可能不触发，可先用 Alt+t。若同时看到 1.1.x 旧版，请在 chrome://extensions 移除旧版（ID 以 dnag 开头）。
         </div>
         <div className="actions">
           <button className="btn primary" onClick={() => void save()} disabled={busy}>保存划词设置</button>

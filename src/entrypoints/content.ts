@@ -2,7 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import type { RuntimeMessage, RuntimeResponse, TranslateSuccess } from '../core/messages';
 import type { Settings } from '../core/settings/schema';
 import { normalizeSettings } from '../core/settings/schema';
-import { matchesShortcut } from '../core/shortcut';
+import { formatShortcut, matchesShortcut } from '../core/shortcut';
 import type { PageMode } from '../core/settings/schema';
 import { collectBlocks, type PageBlock } from '../core/segment/collector';
 import { buildBatches } from '../core/segment/batcher';
@@ -520,12 +520,14 @@ export default defineContentScript({
       pageJob.controller.abort();
       pageJob.active = false;
       const kept = pageJob.done;
-      setAmbient(`已停止 · 保留 ${kept} 段`, 100, '还原', restorePage);
+      const restoreKey = formatShortcut(settingsCache?.selection.keys ?? 't') || 't';
+      setAmbient(`已停止 · 保留 ${kept} 段 · ${restoreKey} 还原`, 100, '还原', restorePage);
       window.setTimeout(() => ambient?.classList.add('compact'), 2500);
     };
 
     const restorePage = () => {
       pageJob?.controller.abort();
+      closeCard();
       const removed = clearBlocks();
       pageJob = null;
       hostEl?.removeAttribute('data-tf-page');
@@ -551,6 +553,8 @@ export default defineContentScript({
         return;
       }
 
+      closeCard();
+      hideTrigger();
       const mode: PageMode = settings.page.mode;
       const target = settings.language.target || 'zh';
       const source = settings.language.source || 'auto';
@@ -642,10 +646,11 @@ export default defineContentScript({
 
       job.active = false;
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
+      const restoreKey = formatShortcut(settings.selection.keys) || 't';
       const label =
         job.failed > 0
-          ? `完成 ${job.done} 段，${job.failed} 段失败`
-          : `已翻译 ${job.done} 段 · ${seconds}s`;
+          ? `完成 ${job.done} 段，${job.failed} 段失败 · ${restoreKey} 还原`
+          : `已翻译 ${job.done} 段 · ${seconds}s · ${restoreKey} 还原`;
       hostEl?.setAttribute('data-tf-page', 'translated');
       setAmbient(label, 100, '还原', restorePage);
       window.setTimeout(() => ambient?.classList.add('compact'), 2500);
@@ -654,6 +659,21 @@ export default defineContentScript({
       }
     };
 
+
+    const pageTranslated = () => Boolean(hostEl?.dataset.tfPage) || countBlocks() > 0;
+
+    const togglePageTranslation = () => {
+      if (pageJob?.active) {
+        cancelPage();
+        showToast('已取消整页翻译，按 t 可还原');
+        return;
+      }
+      if (pageTranslated()) {
+        restorePage();
+        return;
+      }
+      void translatePage();
+    };
 
     // ---------- input-box translation ----------
 
@@ -831,6 +851,7 @@ export default defineContentScript({
             if (!matchesShortcut(payload, loaded.selection.keys)) return;
             const info = bridgeInfo ?? readSelection();
             if (info) translateSelection(info);
+            else if (loaded.selection.pageToggle) togglePageTranslation();
           })
           .catch(() => null);
         return;
@@ -840,7 +861,14 @@ export default defineContentScript({
       if (!matchesShortcut(payload, settings.selection.keys)) return;
       lastKeyDebug.matched = true;
       const info = bridgeInfo ?? readSelection();
-      if (!info) return;
+      if (!info) {
+        if (!settings.selection.pageToggle) return;
+        lastKeyDebug.action = 'page-toggle';
+        originalEvent?.preventDefault();
+        originalEvent?.stopPropagation();
+        togglePageTranslation();
+        return;
+      }
       originalEvent?.preventDefault();
       originalEvent?.stopPropagation();
       translateSelection(info);

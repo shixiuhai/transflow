@@ -27,6 +27,8 @@ export interface Settings {
     keys: string;
     /** Selection bubble surface. */
     bubbleStyle: 'auto' | 'paper' | 'glass' | 'contrast';
+    /** With no text selected, the shortcut toggles whole-page translation. */
+    pageToggle: boolean;
   };
   input: { enabled: boolean };
   ui: { theme: 'auto' | 'light' | 'dark'; reduceMotion: boolean };
@@ -54,7 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
     includeIframes: false,
     rules: [],
   },
-  selection: { enabled: true, target: 'zh', trigger: 'both', keys: 't', bubbleStyle: 'paper' },
+  selection: { enabled: true, target: 'zh', trigger: 'both', keys: 't', bubbleStyle: 'paper', pageToggle: true },
   input: { enabled: true },
   ui: { theme: 'auto', reduceMotion: false },
   glossary: { entries: [] },

@@ -415,6 +415,38 @@ check('slow request cancel leaves no blocks', slowBlocks === 0, `${slowBlocks} b
 await aiControl({ status: 200, delayMs: 0 });
 await patchSettings("v.provider = { active: 'mock', fallback: [], configs: {} };");
 
+await patchSettings("v.selection = { ...(v.selection || {}), enabled: true, trigger: 'both', keys: 't', pageToggle: true };");
+await page.evaluate(() => { document.activeElement?.blur?.(); getSelection().removeAllRanges(); window.scrollTo(0, 0); });
+await sleep(200);
+await page.keyboard.press('t');
+await sleep(1200);
+const tPageOn = await page.evaluate(() => ({
+  blocks: document.querySelectorAll('.tf-block').length,
+  state: document.getElementById('transflow-root')?.dataset.tfPage ?? null,
+}));
+check('t with no selection translates the page', tPageOn.blocks > 0 && tPageOn.state === 'translated', JSON.stringify(tPageOn));
+await page.keyboard.press('t');
+await sleep(500);
+const tPageOff = await page.evaluate(() => ({
+  blocks: document.querySelectorAll('.tf-block').length,
+  state: document.getElementById('transflow-root')?.dataset.tfPage ?? null,
+}));
+check('second t restores the page', tPageOff.blocks === 0 && tPageOff.state === null, JSON.stringify(tPageOff));
+
+await aiControl({ status: 200, delayMs: 1500 });
+await patchSettings("v.provider = { active: 'openai', fallback: [], configs: { openai: { baseUrl: 'http://127.0.0.1:8126/v1', apiKey: 'test', model: 'mock' } } };");
+await page.reload({ waitUntil: 'domcontentloaded' });
+await sleep(700);
+await page.evaluate(() => { document.activeElement?.blur?.(); getSelection().removeAllRanges(); });
+await page.keyboard.press('t');
+await sleep(250);
+await page.keyboard.press('t');
+await sleep(1700);
+const tPageCancel = await page.evaluate(() => document.querySelectorAll('.tf-block').length);
+check('second t cancels in-flight page translation', tPageCancel === 0, `${tPageCancel} blocks`);
+await aiControl({ status: 200, delayMs: 0 });
+await patchSettings("v.provider = { active: 'mock', fallback: [], configs: {} };");
+
 // --- 23. selection translation inside a same-origin iframe ---
 const iframePage = await browser.newPage();
 await iframePage.setViewport({ width: 1000, height: 600 });

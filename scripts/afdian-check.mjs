@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', headless: true, args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.goto('https://afdian.com/a/shixiuhai', { waitUntil: 'networkidle2', timeout: 30000 }).catch(e => console.log('goto', e.message));
+await new Promise(r => setTimeout(r, 2500));
+console.log('url', p.url());
+console.log('title', await p.title());
+console.log((await p.evaluate(() => document.body.innerText)).slice(0, 800));
+await p.screenshot({ path: '/tmp/afdian.png' });
+await b.close();
