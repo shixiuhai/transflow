@@ -14,6 +14,7 @@ export type RuntimeMessage =
   | { type: 'get-selection' }
   | { type: 'diagnose' }
   | { type: 'page-status' }
+  | { type: 'page-toggle' }
   | { type: 'vocab-add'; payload: import('./vocab/types').VocabDraft }
   | { type: 'vocab-sync-now' }
   | { type: 'vocab-get' }

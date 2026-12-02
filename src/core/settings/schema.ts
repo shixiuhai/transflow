@@ -29,6 +29,8 @@ export interface Settings {
     bubbleStyle: 'auto' | 'paper' | 'glass' | 'contrast';
     /** With no text selected, the shortcut toggles whole-page translation. */
     pageToggle: boolean;
+    /** Dedicated shortcut for page translate/restore; never the single-letter selection key. */
+    pageToggleKeys: string;
   };
   input: { enabled: boolean };
   ui: { theme: 'auto' | 'light' | 'dark'; reduceMotion: boolean };
@@ -56,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
     includeIframes: false,
     rules: [],
   },
-  selection: { enabled: true, target: 'zh', trigger: 'both', keys: 't', bubbleStyle: 'paper', pageToggle: true },
+  selection: { enabled: true, target: 'zh', trigger: 'both', keys: 't', bubbleStyle: 'paper', pageToggle: true, pageToggleKeys: 'alt+t' },
   input: { enabled: true },
   ui: { theme: 'auto', reduceMotion: false },
   glossary: { entries: [] },

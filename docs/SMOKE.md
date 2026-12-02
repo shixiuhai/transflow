@@ -4,9 +4,9 @@
 > 命令：`pnpm smoke`（约 20–30 秒）
 > 依赖：Chrome for Testing / Chromium（支持 `--load-extension`），默认路径见 `scripts/smoke.sh`，可用 `CHROME_BIN` 覆盖。
 
-## 自动化覆盖（38 项）
+## 自动化覆盖（40 项）
 
-`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；当前 38 项全绿。
+`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；当前 40 项全绿。
 
 | # | 检查 | 断言 |
 |---|---|---|
@@ -47,7 +47,9 @@
 | 35 | iframe 划词 | 同源 iframe 内拖选 + `t` 弹气泡 |
 | 36 | 整页 toggle | 无选区 `t` → 整页翻译 |
 | 37 | 整页还原 | 再按 `t` → 0 blocks |
-| 38 | 整页取消 | 慢请求中第二次 `t` 取消 |
+| 38 | 整页取消 | 慢请求中第二次 `Alt+T` 取消 |
+| 39 | 单键防误触 | 无选区单 `t` 不翻整页 |
+| 40 | 已翻译防还原 | 单 `t` 不还原已翻译页面 |
 
 ## 20 条验收矩阵
 

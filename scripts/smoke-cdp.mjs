@@ -415,35 +415,49 @@ check('slow request cancel leaves no blocks', slowBlocks === 0, `${slowBlocks} b
 await aiControl({ status: 200, delayMs: 0 });
 await patchSettings("v.provider = { active: 'mock', fallback: [], configs: {} };");
 
-await patchSettings("v.selection = { ...(v.selection || {}), enabled: true, trigger: 'both', keys: 't', pageToggle: true };");
+await patchSettings("v.selection = { ...(v.selection || {}), enabled: true, trigger: 'both', keys: 't', pageToggle: true, pageToggleKeys: 'alt+t' };");
 await page.evaluate(() => { document.activeElement?.blur?.(); getSelection().removeAllRanges(); window.scrollTo(0, 0); });
 await sleep(200);
 await page.keyboard.press('t');
+await sleep(600);
+const tNoSelection = await page.evaluate(() => document.querySelectorAll('.tf-block').length);
+check('single t with no selection does NOT translate the page', tNoSelection === 0, `${tNoSelection} blocks`);
+
+async function pressAltT() {
+  await page.keyboard.down('Alt');
+  await page.keyboard.press('t');
+  await page.keyboard.up('Alt');
+}
+await pressAltT();
 await sleep(1200);
-const tPageOn = await page.evaluate(() => ({
+const pageOn = await page.evaluate(() => ({
   blocks: document.querySelectorAll('.tf-block').length,
   state: document.getElementById('transflow-root')?.dataset.tfPage ?? null,
 }));
-check('t with no selection translates the page', tPageOn.blocks > 0 && tPageOn.state === 'translated', JSON.stringify(tPageOn));
+check('Alt+T translates the page', pageOn.blocks > 0 && pageOn.state === 'translated', JSON.stringify(pageOn));
 await page.keyboard.press('t');
 await sleep(500);
-const tPageOff = await page.evaluate(() => ({
+const tWhileTranslated = await page.evaluate(() => document.querySelectorAll('.tf-block').length);
+check('single t does not restore a translated page', tWhileTranslated > 0, `${tWhileTranslated} blocks`);
+await pressAltT();
+await sleep(500);
+const pageOff = await page.evaluate(() => ({
   blocks: document.querySelectorAll('.tf-block').length,
   state: document.getElementById('transflow-root')?.dataset.tfPage ?? null,
 }));
-check('second t restores the page', tPageOff.blocks === 0 && tPageOff.state === null, JSON.stringify(tPageOff));
+check('second Alt+T restores the page', pageOff.blocks === 0 && pageOff.state === null, JSON.stringify(pageOff));
 
 await aiControl({ status: 200, delayMs: 1500 });
 await patchSettings("v.provider = { active: 'openai', fallback: [], configs: { openai: { baseUrl: 'http://127.0.0.1:8126/v1', apiKey: 'test', model: 'mock' } } };");
 await page.reload({ waitUntil: 'domcontentloaded' });
 await sleep(700);
 await page.evaluate(() => { document.activeElement?.blur?.(); getSelection().removeAllRanges(); });
-await page.keyboard.press('t');
+await pressAltT();
 await sleep(250);
-await page.keyboard.press('t');
+await pressAltT();
 await sleep(1700);
-const tPageCancel = await page.evaluate(() => document.querySelectorAll('.tf-block').length);
-check('second t cancels in-flight page translation', tPageCancel === 0, `${tPageCancel} blocks`);
+const pageCancel = await page.evaluate(() => document.querySelectorAll('.tf-block').length);
+check('second Alt+T cancels in-flight page translation', pageCancel === 0, `${pageCancel} blocks`);
 await aiControl({ status: 200, delayMs: 0 });
 await patchSettings("v.provider = { active: 'mock', fallback: [], configs: {} };");
 

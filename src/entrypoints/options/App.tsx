@@ -66,7 +66,7 @@ const PROVIDERS: ProviderInfo[] = [
   },
 ];
 
-function ShortcutRecorder({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ShortcutRecorder({ value, onChange, ariaLabel = '划词触发快捷键' }: { value: string; onChange: (value: string) => void; ariaLabel?: string }) {
   const [recording, setRecording] = useState(false);
   return (
     <input
@@ -90,7 +90,7 @@ function ShortcutRecorder({ value, onChange }: { value: string; onChange: (value
           (event.target as HTMLInputElement).blur();
         }
       }}
-      aria-label="划词触发快捷键"
+      aria-label={ariaLabel}
     />
   );
 }
@@ -106,6 +106,7 @@ export default function App() {
   const [selectionKeys, setSelectionKeys] = useState('t');
   const [bubbleStyle, setBubbleStyle] = useState<'auto' | 'paper' | 'glass' | 'contrast'>('paper');
   const [pageToggle, setPageToggle] = useState(true);
+  const [pageToggleKeys, setPageToggleKeys] = useState('alt+t');
   const [section, setSection] = useState<Section>('provider');
   const [others, setOthers] = useState<{ id: string; name: string; version: string }[]>([]);
   const [manageState, setManageState] = useState<'unknown' | 'ready' | 'denied'>('unknown');
@@ -138,6 +139,7 @@ export default function App() {
         setSelectionKeys(response.data.selection.keys);
         setBubbleStyle(response.data.selection.bubbleStyle ?? 'paper');
         setPageToggle(response.data.selection.pageToggle ?? true);
+        setPageToggleKeys(response.data.selection.pageToggleKeys ?? 'alt+t');
         setGlossaryText(formatGlossary(response.data.glossary.entries));
       }
       const current = await getUsage();
@@ -283,6 +285,7 @@ export default function App() {
             keys: selectionKeys,
             bubbleStyle,
             pageToggle,
+            pageToggleKeys,
           },
           glossary: { entries: parseGlossary(glossaryText) },
         } as unknown as Partial<Settings>,
@@ -597,10 +600,26 @@ export default function App() {
         </div>
         <label className="checkline">
           <input type="checkbox" checked={pageToggle} onChange={(e) => setPageToggle(e.target.checked)} />
-          没有选中文本时，按快捷键翻译 / 还原整页
+          启用整页翻译 / 还原快捷键
         </label>
+        <div className="grid2">
+          <div className="field" style={{ marginTop: 0 }}>
+            <label htmlFor="pageToggleKeys">整页翻译 / 还原</label>
+            <ShortcutRecorder
+              value={pageToggleKeys}
+              onChange={setPageToggleKeys}
+              ariaLabel="整页翻译或还原快捷键"
+            />
+          </div>
+          <div className="field" style={{ marginTop: 0 }}>
+            <label>当前规则</label>
+            <div className="hint" style={{ marginTop: 8 }}>
+              有选中文本：只翻译选区；无选中文本：按整页快捷键翻译，再按一次取消/还原。
+            </div>
+          </div>
+        </div>
         <div className="hint">
-          点一下输入框再按组合键即可录制。默认是字母 t：选中文本时翻译选区；没有选中文本时翻译整页，再按一次还原。输入法处于中文组合状态时可能不触发，可先用 Alt+t。若同时看到 1.1.x 旧版，请在 chrome://extensions 移除旧版（ID 以 dnag 开头）。
+          默认整页快捷键是 <b>Alt + T</b>；<b>Ctrl + T 是 Chrome 新建标签页，网页无法接收</b>，所以不默认占用。选中文本仍是单个字母 <b>t</b>，两者互不误触。输入法处于中文组合状态时可能不触发，可先用 Alt+t。若同时看到 1.1.x 旧版，请在 chrome://extensions 移除旧版（ID 以 dnag 开头）。
         </div>
         <div className="actions">
           <button className="btn primary" onClick={() => void save()} disabled={busy}>保存划词设置</button>

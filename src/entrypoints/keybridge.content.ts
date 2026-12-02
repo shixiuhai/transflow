@@ -27,20 +27,26 @@ export default defineContentScript({
         if (event.isComposing) return;
         const selection = window.getSelection();
         const text = selection?.toString().trim() ?? '';
-        if (!selection || selection.isCollapsed || !text) return;
+        const hasSelection = Boolean(selection && !selection.isCollapsed && text);
+        const combo = event.ctrlKey || event.altKey || event.metaKey;
+        // Printable keys only need the bridge when there is a selection; combos
+        // (e.g. Alt+T page toggle) must also work with no selection.
+        if (!hasSelection && !combo) return;
         let rect: { left: number; top: number; right: number; bottom: number; width: number; height: number } | null = null;
-        try {
-          const r = selection.getRangeAt(0).getBoundingClientRect();
-          rect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-        } catch {
-          rect = null;
+        if (hasSelection) {
+          try {
+            const r = selection!.getRangeAt(0).getBoundingClientRect();
+            rect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          } catch {
+            rect = null;
+          }
         }
         const printable =
           event.key.length === 1 || event.code?.startsWith('Key') || event.code?.startsWith('Digit');
-        if (!printable && !event.ctrlKey && !event.altKey && !event.metaKey) return;
+        if (!printable && !combo) return;
         document.documentElement.dataset.tfKeyPress = JSON.stringify({
           key: event.key,
-          text,
+          text: hasSelection ? text : undefined,
           rect,
           code: event.code,
           ctrlKey: event.ctrlKey,

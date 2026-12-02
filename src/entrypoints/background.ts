@@ -81,7 +81,7 @@ export default defineBackground(() => {
   chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.removeAll(() => {
       chrome.contextMenus.create({ id: 'tf-selection', title: '翻译选中文本', contexts: ['selection'] });
-      chrome.contextMenus.create({ id: 'tf-page', title: '翻译整页', contexts: ['page'] });
+      chrome.contextMenus.create({ id: 'tf-page', title: '翻译/还原整页', contexts: ['page'] });
       chrome.contextMenus.create({ id: 'tf-restore', title: '还原原文', contexts: ['page'] });
     });
     void ensureVocabAlarm();
@@ -104,13 +104,13 @@ export default defineBackground(() => {
 
   chrome.contextMenus.onClicked.addListener((info) => {
     if (info.menuItemId === 'tf-selection') void sendToActiveTab({ type: 'selection-translate' }, info.frameId);
-    if (info.menuItemId === 'tf-page') void sendToActiveTab({ type: 'page-translate' }, 0);
+    if (info.menuItemId === 'tf-page') void sendToActiveTab({ type: 'page-toggle' }, 0);
     if (info.menuItemId === 'tf-restore') void sendToActiveTab({ type: 'page-restore' }, 0);
   });
 
   chrome.commands.onCommand.addListener((command) => {
     if (command === 'translate-selection') void sendToActiveTab({ type: 'selection-translate' });
-    if (command === 'translate-page') void sendToActiveTab({ type: 'page-translate' }, 0);
+    if (command === 'translate-page') void sendToActiveTab({ type: 'page-toggle' }, 0);
     if (command === 'translate-input') void sendToActiveTab({ type: 'input-translate' }, 0);
   });
 
@@ -196,6 +196,11 @@ export default defineBackground(() => {
 
           case 'vocab-get':
             sendResponse({ ok: true, data: await loadVocab() } satisfies RuntimeResponse);
+            return;
+
+          case 'page-toggle':
+            await sendToActiveTab({ type: 'page-toggle' }, 0);
+            sendResponse({ ok: true, data: null } satisfies RuntimeResponse);
             return;
 
           case 'page-translate':

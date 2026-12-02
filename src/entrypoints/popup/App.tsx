@@ -160,7 +160,7 @@ export default function App() {
   const translatePage = async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id) {
-      await chrome.tabs.sendMessage(tab.id, { type: 'page-translate' }, { frameId: 0 }).catch(() => null);
+      await chrome.tabs.sendMessage(tab.id, { type: 'page-toggle' }, { frameId: 0 }).catch(() => null);
     }
     window.close();
   };

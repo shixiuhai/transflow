@@ -442,6 +442,7 @@ export default defineContentScript({
     };
 
     let lastSelectionTrigger = 0;
+    let lastPageToggleAt = 0;
     let lastKeyDebug: Record<string, unknown> | null = null;
     const translateSelection = (info: SelectionInfo) => {
       const now = Date.now();
@@ -520,7 +521,7 @@ export default defineContentScript({
       pageJob.controller.abort();
       pageJob.active = false;
       const kept = pageJob.done;
-      const restoreKey = formatShortcut(settingsCache?.selection.keys ?? 't') || 't';
+      const restoreKey = formatShortcut(settingsCache?.selection.pageToggleKeys ?? 'alt+t') || 'Alt + T';
       setAmbient(`已停止 · 保留 ${kept} 段 · ${restoreKey} 还原`, 100, '还原', restorePage);
       window.setTimeout(() => ambient?.classList.add('compact'), 2500);
     };
@@ -646,7 +647,7 @@ export default defineContentScript({
 
       job.active = false;
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
-      const restoreKey = formatShortcut(settings.selection.keys) || 't';
+      const restoreKey = formatShortcut(settings.selection.pageToggleKeys) || 'Alt + T';
       const label =
         job.failed > 0
           ? `完成 ${job.done} 段，${job.failed} 段失败 · ${restoreKey} 还原`
@@ -663,6 +664,13 @@ export default defineContentScript({
     const pageTranslated = () => Boolean(hostEl?.dataset.tfPage) || countBlocks() > 0;
 
     const togglePageTranslation = () => {
+      const now = performance.now();
+      if (now - lastPageToggleAt < 150) return;
+      lastPageToggleAt = now;
+      if (!isTopFrame) {
+        void chrome.runtime.sendMessage({ type: 'page-toggle' }).catch(() => null);
+        return;
+      }
       if (pageJob?.active) {
         cancelPage();
         showToast('已取消整页翻译，按 t 可还原');
@@ -847,31 +855,55 @@ export default defineContentScript({
         // it arrives so an early keypress is not silently ignored.
         void getSettings()
           .then((loaded) => {
-            if (!loaded.selection.enabled || loaded.selection.trigger === 'button') return;
-            if (!matchesShortcut(payload, loaded.selection.keys)) return;
+            if (!loaded.selection.enabled) return;
             const info = bridgeInfo ?? readSelection();
-            if (info) translateSelection(info);
-            else if (loaded.selection.pageToggle) togglePageTranslation();
+            const selectionMatch =
+              loaded.selection.trigger !== 'button' && matchesShortcut(payload, loaded.selection.keys);
+            const pageMatch =
+              loaded.selection.pageToggle &&
+              Boolean(loaded.selection.pageToggleKeys) &&
+              matchesShortcut(payload, loaded.selection.pageToggleKeys);
+            if (info) {
+              if (selectionMatch) translateSelection(info);
+              return;
+            }
+            if (pageMatch) togglePageTranslation();
           })
           .catch(() => null);
         return;
       }
       if (!settings.selection.enabled) return;
-      if (settings.selection.trigger === 'button') return;
-      if (!matchesShortcut(payload, settings.selection.keys)) return;
-      lastKeyDebug.matched = true;
       const info = bridgeInfo ?? readSelection();
-      if (!info) {
-        if (!settings.selection.pageToggle) return;
+      const selectionMatch =
+        settings.selection.trigger !== 'button' && matchesShortcut(payload, settings.selection.keys);
+      const pageMatch =
+        settings.selection.pageToggle &&
+        Boolean(settings.selection.pageToggleKeys) &&
+        matchesShortcut(payload, settings.selection.pageToggleKeys);
+
+      if (info) {
+        if (!selectionMatch) return;
+        lastKeyDebug.matched = true;
+        originalEvent?.preventDefault();
+        originalEvent?.stopPropagation();
+        translateSelection(info);
+        return;
+      }
+
+      if (pageMatch) {
+        lastKeyDebug.matched = true;
         lastKeyDebug.action = 'page-toggle';
         originalEvent?.preventDefault();
         originalEvent?.stopPropagation();
         togglePageTranslation();
         return;
       }
-      originalEvent?.preventDefault();
-      originalEvent?.stopPropagation();
-      translateSelection(info);
+
+      if (selectionMatch) {
+        const pageKey = formatShortcut(settings.selection.pageToggleKeys) || 'Alt + T';
+        if (pageJob?.active) showToast(`整页翻译中；按 ${pageKey} 取消`);
+        else if (hostEl?.dataset.tfPage === 'translated') showToast(`整页已翻译；按 ${pageKey} 还原`);
+      }
     };
 
     window.addEventListener(
@@ -927,6 +959,11 @@ export default defineContentScript({
           const info = readSelection();
           if (!info) showToast('请先选中要翻译的文本');
           else translateSelection(info);
+          sendResponse({ ok: true, data: null });
+          return;
+        }
+        if (message.type === 'page-toggle') {
+          togglePageTranslation();
           sendResponse({ ok: true, data: null });
           return;
         }
