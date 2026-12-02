@@ -69,7 +69,7 @@ button { cursor: pointer; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tf-line); }
 .dots i.on { background: var(--tf-accent); }
 .meta small { font-size: 10px; color: var(--tf-faint); }
-.row-actions { display: flex; gap: 2px; }
+.row-actions { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; max-width: 180px; }
 .row-actions button { border: 0; background: transparent; color: var(--tf-muted); border-radius: 6px; padding: 4px 6px; font-size: 11px; }
 .row-actions button:hover { background: var(--tf-accent-soft); color: var(--tf-accent); }
 .row-actions .danger-link:hover { background: color-mix(in srgb, var(--tf-danger) 8%, transparent); }
@@ -97,3 +97,13 @@ button { cursor: pointer; }
   .tools button { flex: 1 1 auto; }
   .two { grid-template-columns: 1fr; }
 }
+
+.word-modal { width: min(620px, 100%); }
+.word-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.word-modal-head h2 { margin: 0; }
+.word-modal-head .ghost { font-size: 20px; line-height: 1; padding: 2px 8px; }
+.word-modal-source { margin: 2px 0 0; color: var(--tf-muted); font-size: 13.5px; line-height: 1.6; max-height: 92px; overflow: auto; }
+.word-modal-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.word-modal-actions .secondary { padding: 6px 10px; font-size: 11.5px; }
+
+.toast.err { background: var(--tf-danger); color: #fff; }

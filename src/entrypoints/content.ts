@@ -12,6 +12,7 @@ import { applyPalette, samplePalette, type Palette } from '../core/render/theme'
 import { clearBlocks, countBlocks, ensureStyles, renderBlock } from '../core/render/blocks';
 import { extractWords, wordPage, wordPageCount, WORD_PAGE_SIZE, type WordToken } from '../core/words';
 import { getWordCache, putWordCache } from '../core/words/cache';
+import { copyText } from '../core/clipboard';
 
 const HOST_ID = 'transflow-root';
 const BATCH = { maxItems: 12, maxChars: 4000 };
@@ -69,14 +70,14 @@ const STYLE = `
   }
   .trigger.show { opacity: 1; transform: translateY(0); }
   .card {
-    position: absolute; width: 340px; max-height: 60vh; overflow: auto;
+    position: absolute; width: min(360px, calc(100vw - 24px)); max-height: min(62vh, 560px); overflow: auto;
     background: var(--tf-card-bg, rgba(255,255,255,.90));
     color: var(--tf-card-fg, #111318);
     border: 1px solid var(--tf-card-border, rgba(16,24,40,.08));
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: var(--tf-card-shadow, 0 12px 32px rgba(16,24,40,.14));
     backdrop-filter: var(--tf-card-blur, none);
-    padding: 12px 14px 8px; pointer-events: auto;
+    padding: 14px 16px 9px; pointer-events: auto;
   }
   .card::before {
     content: ""; position: absolute; width: 10px; height: 10px;
@@ -92,7 +93,7 @@ const STYLE = `
     --tf-card-bg: #FBF7EC;
     --tf-card-fg: #1E2A26;
     --tf-card-border: #E6DBC6;
-    --tf-card-quote: #7B8A83;
+    --tf-card-quote: #5F6E66;
     --tf-card-shadow: 0 16px 38px rgba(60,45,20,.20);
     --tf-card-blur: none;
   }
@@ -108,7 +109,7 @@ const STYLE = `
     --tf-card-bg: #0D1117;
     --tf-card-fg: #F3F6FA;
     --tf-card-border: rgba(255,255,255,.14);
-    --tf-card-quote: #A9B4C0;
+    --tf-card-quote: #B6C1CC;
     --tf-card-shadow: 0 18px 48px rgba(0,0,0,.45);
     --tf-card-blur: none;
   }
@@ -117,7 +118,7 @@ const STYLE = `
       --tf-card-bg: rgba(18,22,28,.62);
       --tf-card-fg: #F1F4F8;
       --tf-card-border: rgba(255,255,255,.14);
-      --tf-card-quote: #A9B4C0;
+      --tf-card-quote: #B6C1CC;
     }
   }
   .card[data-style="paper"] .row, .card[data-style="glass"] .row, .card[data-style="contrast"] .row {
@@ -134,26 +135,26 @@ const STYLE = `
   }
 
   .quote {
-    font-size: 11px; line-height: 1.5; color: #667085; margin-bottom: 8px;
+    font-size: 13px; line-height: 1.55; color: #5F6E66; margin-bottom: 10px; font-weight: 450;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .divider { height: 1px; background: currentColor; opacity: .08; margin: 0 -14px 9px; }
-  .text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; min-height: 20px; }
-  .words { margin: 8px -14px 0; padding: 8px 14px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.08)); }
+  .divider { height: 1px; background: currentColor; opacity: .08; margin: 0 -16px 10px; }
+  .text { font-size: 15.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; min-height: 22px; }
+  .words { margin: 9px -16px 0; padding: 9px 16px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.08)); }
   .words[hidden] { display: none; }
-  .words-head { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--tf-card-quote, #667085); margin-bottom: 3px; }
-  .words-head b { font-size: 11.5px; color: inherit; }
-  .words-head .words-count { font-size: 10px; opacity: .75; margin-left: auto; white-space: nowrap; }
+  .words-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--tf-card-quote, #667085); margin-bottom: 3px; }
+  .words-head b { font-size: 12px; color: inherit; }
+  .words-head .words-count { font-size: 10.5px; opacity: .75; margin-left: auto; white-space: nowrap; }
   .words-pager { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
   .words-pager button { width: 22px; height: 22px; border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); border-radius: 5px; background: transparent; color: inherit; font-size: 13px; line-height: 1; padding: 0; }
   .words-pager button:disabled { opacity: .3; cursor: default; }
   .words-pager em { font-style: normal; font-size: 9.5px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
-  .words-list { max-height: 220px; overflow: auto; overscroll-behavior: contain; }
+  .words-list { max-height: 200px; overflow: auto; overscroll-behavior: contain; }
   .word-row { display: grid; grid-template-columns: minmax(0, 1fr) 24px 24px; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.07)); }
   .word-row:first-child { border-top: 0; }
   .word-main { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-  .word-main b { font-size: 12px; font-weight: 650; white-space: nowrap; }
-  .word-main span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--tf-card-quote, #667085); }
+  .word-main b { font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+  .word-main span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--tf-card-quote, #667085); }
   .word-act { width: 24px; height: 24px; border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); border-radius: 6px; background: transparent; color: inherit; font-size: 11px; line-height: 1; padding: 0; opacity: .72; }
   .word-act:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
   .word-act:disabled { opacity: .35; cursor: default; }
@@ -166,14 +167,14 @@ const STYLE = `
   .words-empty { font-size: 11px; color: var(--tf-card-quote, #667085); padding: 6px 0 3px; }
   .words-error { font-size: 11px; color: #B42318; padding: 5px 0; }
   .words-error button { margin-left: 6px; border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: 10.5px; }
-  .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 8px -14px 0; padding: 6px 10px 2px; border-top: 1px solid rgba(16,24,40,.06); }
+  .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 9px -16px 0; padding: 7px 12px 3px; border-top: 1px solid rgba(16,24,40,.06); }
   .row button {
-    border: 0; background: transparent; font: inherit; font-size: 11.5px; color: inherit; opacity: .72;
+    border: 0; background: transparent; font: inherit; font-size: 12px; color: inherit; opacity: .78;
     padding: 5px 8px; border-radius: 6px; cursor: pointer;
   }
   .row button:hover { background: color-mix(in srgb, currentColor 10%, transparent); opacity: 1; }
   .spacer { flex: 1; }
-  .meta { font-size: 10px; opacity: .55; font-variant-numeric: tabular-nums; }
+  .meta { font-size: 10.5px; opacity: .55; font-variant-numeric: tabular-nums; }
   .skeleton { height: 12px; border-radius: 4px; background: currentColor; opacity: .08; margin: 6px 0; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .16; } }
   .toast {
@@ -377,12 +378,13 @@ export default defineContentScript({
       target.style.setProperty('--tf-card-bg', bubbleBg);
       target.style.setProperty('--tf-card-fg', palette.fg);
       target.style.setProperty('--tf-card-border', `color-mix(in srgb, ${palette.fg} 14%, transparent)`);
-      target.style.setProperty('--tf-card-quote', palette.trans);
+      const quoteColor = `color-mix(in srgb, ${palette.fg} 72%, ${palette.bg})`;
+      target.style.setProperty('--tf-card-quote', quoteColor);
       target.style.setProperty('--tf-card-shadow', '0 14px 36px rgba(16,24,40,.18)');
       target.style.setProperty('--tf-bubble-bg', bubbleBg);
       target.style.setProperty('--tf-bubble-border', `color-mix(in srgb, ${palette.fg} 14%, transparent)`);
       const quote = target.querySelector('.quote') as HTMLElement | null;
-      if (quote) quote.style.color = palette.trans;
+      if (quote) quote.style.color = quoteColor;
       const divider = target.querySelector('.divider') as HTMLElement | null;
       if (divider) divider.style.background = `color-mix(in srgb, ${palette.fg} 10%, transparent)`;
       const row = target.querySelector('.row') as HTMLElement | null;
@@ -591,7 +593,9 @@ export default defineContentScript({
         <div class="words" hidden></div>
         <div class="row"><button data-act="vocab" disabled>＋单词本</button><button data-act="words" disabled>拆词</button><button data-act="speak-source">朗读原文</button><button data-act="speak-target">朗读译文</button><button data-act="copy">复制</button><button data-act="close">关闭</button><span class="spacer"></span><span class="meta">翻译中…</span></div>
       `;
-      (card.querySelector('.quote') as HTMLElement).textContent = text;
+      const quoteEl = card.querySelector('.quote') as HTMLElement;
+      quoteEl.textContent = text;
+      quoteEl.title = text;
       styleCardFromPalette(card, samplePalette(sourceEl), settingsCache?.selection.bubbleStyle ?? 'paper');
       layer.appendChild(card);
       hostEl?.setAttribute('data-tf-bubble', 'open');
@@ -616,8 +620,9 @@ export default defineContentScript({
         positionCard(card, anchor);
 
         card.querySelector('[data-act="copy"]')?.addEventListener('click', async () => {
-          await navigator.clipboard.writeText(translated);
-          metaEl.textContent = '已复制';
+          const ok = await copyText(translated);
+          metaEl.textContent = ok ? '已复制' : '复制失败';
+          if (!ok) showToast('复制失败，请手动选中译文');
         });
         const sourceLang = sourceEl.closest('[lang]')?.getAttribute('lang') || document.documentElement.lang || 'en';
         const vocabBtn = card.querySelector('[data-act="vocab"]') as HTMLButtonElement | null;

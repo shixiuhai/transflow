@@ -4,6 +4,7 @@ import type { RuntimeMessage, RuntimeResponse, TranslateSuccess } from '../../co
 import type { Settings } from '../../core/settings/schema';
 import { dueVocabItems, loadVocab } from '../../core/vocab/store';
 import { TabIcon } from './TabIcon';
+import { copyText } from '../../core/clipboard';
 
 const send = <T,>(message: RuntimeMessage) =>
   chrome.runtime.sendMessage(message) as Promise<RuntimeResponse<T>>;
@@ -153,8 +154,8 @@ export default function App() {
 
   const copy = async () => {
     if (!result) return;
-    await navigator.clipboard.writeText(result);
-    setMeta('已复制');
+    const ok = await copyText(result);
+    setMeta(ok ? '已复制' : '复制失败');
   };
 
   const translatePage = async () => {

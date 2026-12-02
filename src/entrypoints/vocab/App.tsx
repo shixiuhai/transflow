@@ -14,6 +14,8 @@ import {
 } from '../../core/vocab/store';
 import type { VocabItem, VocabState } from '../../core/vocab/types';
 import { DEFAULT_SYNC_URL } from '../../core/vocab/sync';
+import WordBreakdown from '../../ui/WordBreakdown';
+import { copyText } from '../../core/clipboard';
 import './style.css';
 
 const PAGE_SIZE = 50;
@@ -31,6 +33,18 @@ interface Editor {
   tags: string;
   sourceLang: string;
   targetLang: string;
+}
+
+function looksSentence(term: string): boolean {
+  return term.trim().split(/\s+/).length >= 3 || /[。！？.!?]/.test(term) || term.trim().length > 24;
+}
+
+function speakText(text: string, lang: string): void {
+  if (!text.trim()) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang === 'auto' ? 'en' : lang;
+  speechSynthesis.speak(utterance);
 }
 
 const emptyEditor = (): Editor => ({
@@ -62,8 +76,9 @@ export default function App() {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [breakdown, setBreakdown] = useState<VocabItem | null>(null);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [restoreUuid, setRestoreUuid] = useState('');
   const [showSync, setShowSync] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -72,9 +87,9 @@ export default function App() {
   useEffect(() => { void refresh(); }, []);
   useEffect(() => { setPage(0); }, [query, filter, sort, tagFilter]);
 
-  const notify = (text: string) => {
-    setToast(text);
-    window.setTimeout(() => setToast(''), 2600);
+  const notify = (text: string, kind: 'ok' | 'err' = 'ok') => {
+    setToast({ kind, text });
+    window.setTimeout(() => setToast(null), 3000);
   };
 
   const allTags = useMemo(() => {
@@ -266,8 +281,8 @@ export default function App() {
         <div className="tools">
           <button onClick={() => setEditor(emptyEditor())}>＋ 添加</button>
           <button onClick={() => fileRef.current?.click()}>导入</button>
-          <button onClick={() => download(`transflow-vocab-${Date.now()}.json`, exportVocabJson(state), 'application/json')}>导出 JSON</button>
-          <button onClick={() => download(`transflow-vocab-${Date.now()}.csv`, exportVocabCsv(filtered), 'text/csv')}>导出 CSV</button>
+          <button onClick={() => { download(`transflow-vocab-${Date.now()}.json`, exportVocabJson(state), 'application/json'); notify('已导出 JSON'); }}>导出 JSON</button>
+          <button onClick={() => { download(`transflow-vocab-${Date.now()}.csv`, exportVocabCsv(filtered), 'text/csv'); notify('已导出 CSV'); }}>导出 CSV</button>
           <button onClick={() => setShowSync((v) => !v)}>同步设置</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importFile(e.target.files?.[0])} />
@@ -275,7 +290,7 @@ export default function App() {
 
       {showSync && (
         <section className="syncbox">
-          <div className="uuid"><code>{state.uuid}</code><button onClick={() => { void navigator.clipboard.writeText(state.uuid); notify('UUID 已复制'); }}>复制 UUID</button></div>
+          <div className="uuid"><code>{state.uuid}</code><button onClick={async () => { const ok = await copyText(state.uuid); notify(ok ? 'UUID 已复制' : '复制失败，请手动选中', ok ? 'ok' : 'err'); }}>复制 UUID</button></div>
           <div className="restore">
             <input value={restoreUuid} onChange={(e) => setRestoreUuid(e.target.value)} placeholder="输入旧 UUID 恢复/合并" />
             <button onClick={() => void restore()} disabled={busy}>恢复</button>
@@ -312,12 +327,16 @@ export default function App() {
               <small>{item.nextReviewAt ? `复习 ${new Date(item.nextReviewAt).toLocaleDateString()}` : '待复习'}</small>
             </div>
             <div className="row-actions">
+              <button onClick={() => speakText(item.term, item.sourceLang)} title="朗读原文">朗读</button>
+              {looksSentence(item.term) && (
+                <button onClick={() => setBreakdown(item)} title="拆出这句话的单词">拆词</button>
+              )}
               <button onClick={() => setEditor({
                 mode: 'edit', id: item.id, term: item.term, translation: item.translation,
                 context: item.context ?? '', note: item.note ?? '', tags: (item.tags ?? []).join(', '),
                 sourceLang: item.sourceLang, targetLang: item.targetLang,
               })}>编辑</button>
-              <button onClick={() => { void navigator.clipboard.writeText(`${item.term}\t${item.translation}`); notify('已复制'); }}>复制</button>
+              <button onClick={async () => { const ok = await copyText(`${item.term}\t${item.translation}`); notify(ok ? '已复制' : '复制失败', ok ? 'ok' : 'err'); }}>复制</button>
               <button className="danger-link" onClick={() => void removeMany([item.id])}>删除</button>
             </div>
           </article>
@@ -334,6 +353,46 @@ export default function App() {
           <button onClick={() => setPage(Math.max(0, safePage - 1))} disabled={safePage === 0}>上一页</button>
           <span>第 {safePage + 1} / {pageCount} 页 · {filtered.length} 条</span>
           <button onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))} disabled={safePage >= pageCount - 1}>下一页</button>
+        </div>
+      )}
+
+      {breakdown && (
+        <div className="overlay" onClick={() => setBreakdown(null)}>
+          <div className="modal word-modal" role="dialog" aria-modal="true" aria-label="拆词" onClick={(e) => e.stopPropagation()}>
+            <div className="word-modal-head">
+              <h2>拆词</h2>
+              <button className="ghost" onClick={() => setBreakdown(null)} aria-label="关闭">×</button>
+            </div>
+            <p className="word-modal-source">{breakdown.term}</p>
+            <div className="word-modal-actions">
+              <button className="secondary" onClick={() => speakText(breakdown.term, breakdown.sourceLang)}>朗读原文</button>
+              <button className="secondary" onClick={() => speakText(breakdown.translation, breakdown.targetLang)}>朗读译文</button>
+            </div>
+            <WordBreakdown
+              text={breakdown.term}
+              sourceLang={breakdown.sourceLang}
+              targetLang={breakdown.targetLang}
+              savedTerms={(state?.items ?? []).map((item) => item.term)}
+              onAdd={async (word, translation) => {
+                try {
+                  const result = await addVocabItem({
+                    term: word,
+                    translation,
+                    sourceLang: breakdown.sourceLang,
+                    targetLang: breakdown.targetLang,
+                    context: breakdown.term,
+                    url: breakdown.url,
+                    title: breakdown.title,
+                  });
+                  setState(await loadVocab());
+                  notify(result.added ? `已加入：${word}` : `已更新：${word}`);
+                } catch (error) {
+                  notify(`加入失败：${(error as Error).message}`);
+                  throw error;
+                }
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -358,7 +417,7 @@ export default function App() {
         </div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
     </div>
   );
 }

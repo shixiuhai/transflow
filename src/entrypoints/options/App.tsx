@@ -7,6 +7,7 @@ import { formatGlossary, parseGlossary } from '../../core/glossary';
 import { estimateCost, getUsage } from '../../core/usage';
 import { fetchVolcBilling, type BillingResult } from '../../core/usage/billing';
 import { fetchOfficialUsage, type OfficialUsage } from '../../core/usage/openai';
+import { copyText } from '../../core/clipboard';
 import { formatShortcut, normalizeShortcut } from '../../core/shortcut';
 import {
   dueVocabItems,
@@ -123,6 +124,7 @@ export default function App() {
   const [configs, setConfigs] = useState<Record<string, ProviderConfig>>({});
   const [status, setStatus] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [wizardStep, setWizardStep] = useState<number | null>(null);
   const [wizardDone, setWizardDone] = useState(true);
 
@@ -221,17 +223,22 @@ export default function App() {
     })();
   }, []);
 
+  const notify = (text: string, kind: 'ok' | 'err' = 'ok') => {
+    setToast({ kind, text });
+    window.setTimeout(() => setToast(null), 3200);
+  };
+
   const syncVocabNow = async () => {
     if (vocabBusy) return;
     setVocabBusy(true);
-    setStatus({ kind: 'info', text: '正在同步单词本…' });
     try {
       const response = await send<{ items: number; lastSyncAt: number }>({ type: 'vocab-sync-now' });
       if (!response.ok) throw new Error(response.error.message);
       setVocab(await loadVocab());
-      setStatus({ kind: 'ok', text: `同步成功 · ${response.data.items} 条` });
+      notify(`同步成功 · ${response.data.items} 条`, 'ok');
     } catch (error) {
-      setStatus({ kind: 'err', text: `同步失败：${(error as Error).message}` });
+      const message = `同步失败：${(error as Error).message}`;
+      notify(message, 'err');
     } finally {
       setVocabBusy(false);
     }
@@ -338,7 +345,9 @@ export default function App() {
         >
           单词本管理{vocab ? ` · ${vocab.items.length}` : ''}
         </button>
-        <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>同步</button>
+        <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>
+          {vocabBusy ? '同步中…' : '同步'}
+        </button>
       </div>
 
       <nav className="sectionnav">
@@ -800,11 +809,10 @@ export default function App() {
           <code>{vocab?.uuid ?? '加载中…'}</code>
           <button
             className="btn"
-            onClick={() => {
-              if (vocab) {
-                void navigator.clipboard.writeText(vocab.uuid);
-                setStatus({ kind: 'ok', text: 'UUID 已复制' });
-              }
+            onClick={async () => {
+              if (!vocab) return;
+              const ok = await copyText(vocab.uuid);
+              notify(ok ? 'UUID 已复制' : '复制失败，请手动选中 UUID', ok ? 'ok' : 'err');
             }}
           >
             复制 UUID
@@ -864,6 +872,11 @@ export default function App() {
       </div>
 
       <div className="footer">译流 TransFlow · 一个快速、开源的双语阅读层</div>
+      {toast && (
+        <div className={`toast ${toast.kind}`} role="status" aria-live="polite">
+          {toast.text}
+        </div>
+      )}
     </div>
   );
 }
