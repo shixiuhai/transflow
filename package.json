@@ -35,7 +35,8 @@
     "volc:bench": "esbuild scripts/volc-bench.ts --bundle --platform=node --format=esm --outfile=.output/volc-bench.mjs && node .output/volc-bench.mjs",
     "volc:e2e": "bash scripts/volc-e2e.sh",
     "store:shots": "bash scripts/store-shot.sh",
-    "pack:crx": "bash scripts/pack-crx.sh"
+    "pack:crx": "bash scripts/pack-crx.sh",
+    "pack:cws": "bash scripts/pack-cws.sh"
   },
   "repository": {
     "type": "git",
