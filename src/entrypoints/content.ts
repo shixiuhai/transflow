@@ -10,6 +10,8 @@ import { cacheGetMany, cacheSetMany } from '../core/cache/store';
 import { RateLimiter, mapWithConcurrency } from '../core/schedule/limiter';
 import { applyPalette, samplePalette, type Palette } from '../core/render/theme';
 import { clearBlocks, countBlocks, ensureStyles, renderBlock } from '../core/render/blocks';
+import { extractWords, wordPage, wordPageCount, WORD_PAGE_SIZE, type WordToken } from '../core/words';
+import { getWordCache, putWordCache } from '../core/words/cache';
 
 const HOST_ID = 'transflow-root';
 const BATCH = { maxItems: 12, maxChars: 4000 };
@@ -137,6 +139,33 @@ const STYLE = `
   }
   .divider { height: 1px; background: currentColor; opacity: .08; margin: 0 -14px 9px; }
   .text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; min-height: 20px; }
+  .words { margin: 8px -14px 0; padding: 8px 14px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.08)); }
+  .words[hidden] { display: none; }
+  .words-head { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--tf-card-quote, #667085); margin-bottom: 3px; }
+  .words-head b { font-size: 11.5px; color: inherit; }
+  .words-head .words-count { font-size: 10px; opacity: .75; margin-left: auto; white-space: nowrap; }
+  .words-pager { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+  .words-pager button { width: 22px; height: 22px; border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); border-radius: 5px; background: transparent; color: inherit; font-size: 13px; line-height: 1; padding: 0; }
+  .words-pager button:disabled { opacity: .3; cursor: default; }
+  .words-pager em { font-style: normal; font-size: 9.5px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+  .words-list { max-height: 220px; overflow: auto; overscroll-behavior: contain; }
+  .word-row { display: grid; grid-template-columns: minmax(0, 1fr) 24px 24px; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.07)); }
+  .word-row:first-child { border-top: 0; }
+  .word-main { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .word-main b { font-size: 12px; font-weight: 650; white-space: nowrap; }
+  .word-main span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--tf-card-quote, #667085); }
+  .word-act { width: 24px; height: 24px; border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); border-radius: 6px; background: transparent; color: inherit; font-size: 11px; line-height: 1; padding: 0; opacity: .72; }
+  .word-act:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .word-act:disabled { opacity: .35; cursor: default; }
+  .words-foot { display: flex; align-items: center; gap: 6px; padding: 6px 0 2px; font-size: 10px; color: var(--tf-card-quote, #667085); }
+  .words-foot button { border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); background: transparent; color: inherit; border-radius: 5px; padding: 3px 7px; font-size: 10px; }
+  .words-foot button:disabled { opacity: .35; cursor: default; }
+  .words-foot span { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .card.words-open .words-list { max-height: 170px; }
+  .card.words-open .row { position: sticky; bottom: 0; z-index: 2; background: var(--tf-card-bg, #fff); }
+  .words-empty { font-size: 11px; color: var(--tf-card-quote, #667085); padding: 6px 0 3px; }
+  .words-error { font-size: 11px; color: #B42318; padding: 5px 0; }
+  .words-error button { margin-left: 6px; border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: 10.5px; }
   .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 8px -14px 0; padding: 6px 10px 2px; border-top: 1px solid rgba(16,24,40,.06); }
   .row button {
     border: 0; background: transparent; font: inherit; font-size: 11.5px; color: inherit; opacity: .72;
@@ -231,12 +260,33 @@ export default defineContentScript({
     let ambient: HTMLDivElement | null = null;
     let pageJob: PageJob | null = null;
     let settingsCache: Settings | null = null;
+    let wordTokens: WordToken[] = [];
+    let wordPageIndex = 0;
+    let wordTranslations = new Map<string, string>();
+    let wordVocab = new Map<string, string>();
+    let wordSourceLang = 'auto';
+    let wordTargetLang = 'zh';
+    let wordProvider = 'mock';
+    let wordLoading = false;
+    let wordError = '';
+    let wordOpen = false;
+    let wordLoadSeq = 0;
+    let wordContextText = '';
+    let wordPanelEl: HTMLElement | null = null;
 
     const hideTrigger = () => trigger?.classList.remove('show');
 
     const closeCard = () => {
       card?.remove();
       card = null;
+      wordPanelEl = null;
+      wordTokens = [];
+      wordTranslations = new Map();
+      wordVocab = new Map();
+      wordOpen = false;
+      wordLoading = false;
+      wordError = '';
+      wordLoadSeq += 1;
       hostEl?.removeAttribute('data-tf-bubble');
       hostEl?.removeAttribute('data-tf-placement');
     };
@@ -339,6 +389,189 @@ export default defineContentScript({
       if (row) row.style.borderTopColor = `color-mix(in srgb, ${palette.fg} 8%, transparent)`;
     };
 
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
+
+    const renderWordPanel = () => {
+      if (!wordPanelEl) return;
+      if (!wordOpen) {
+        wordPanelEl.hidden = true;
+        return;
+      }
+      wordPanelEl.hidden = false;
+      wordPanelEl.setAttribute('role', 'region');
+      wordPanelEl.setAttribute('aria-label', '这句话的单词');
+      const total = wordTokens.length;
+      const pages = wordPageCount(wordTokens);
+      const tokens = wordPage(wordTokens, wordPageIndex);
+      const rows = tokens.map((token, index) => {
+        const translation = wordTranslations.get(token.key) ?? '';
+        const saved = wordVocab.has(token.key);
+        return `<div class="word-row">
+          <div class="word-main"><b>${escapeHtml(token.raw)}</b><span>${translation ? escapeHtml(translation) : '…'}</span></div>
+          <button class="word-act" data-word-act="speak" data-index="${index}" title="朗读" aria-label="朗读 ${escapeHtml(token.raw)}">▶</button>
+          <button class="word-act" data-word-act="add" data-index="${index}" ${saved ? 'disabled' : ''} title="${saved ? '已在单词本' : '加入单词本'}" aria-label="${saved ? '已在单词本' : '加入单词本'}">${saved ? '✓' : '＋'}</button>
+        </div>`;
+      }).join('');
+      const pager = pages > 1
+        ? `<span class="words-pager">
+            <button data-word-act="prev" aria-label="上一页" ${wordPageIndex <= 0 || wordLoading ? 'disabled' : ''}>‹</button>
+            <em>${wordPageIndex + 1}/${pages}</em>
+            <button data-word-act="next" aria-label="下一页" ${wordPageIndex >= pages - 1 || wordLoading ? 'disabled' : ''}>›</button>
+          </span>`
+        : '';
+      const error = wordError
+        ? `<div class="words-error">${escapeHtml(wordError)}<button data-word-act="retry">重试</button></div>`
+        : '';
+      wordPanelEl.innerHTML = `
+        <div class="words-head"><b>这句话的单词</b><span class="words-count">${total} 个${wordLoading ? ' · 翻译中…' : ''}</span>${pager}</div>
+        <div class="words-list">${rows || '<div class="words-empty">没有可拆分的单词</div>'}</div>
+        ${error}
+      `;
+    };
+
+    const loadWordPage = async (page: number) => {
+      if (!card || !wordTokens.length) return;
+      wordPageIndex = Math.max(0, Math.min(page, wordPageCount(wordTokens) - 1));
+      wordError = '';
+      const tokens = wordPage(wordTokens, wordPageIndex);
+      const missing = tokens.filter((token) => !wordTranslations.has(token.key));
+      if (!missing.length) {
+        wordLoading = false;
+        renderWordPanel();
+        return;
+      }
+      const seq = ++wordLoadSeq;
+      wordLoading = true;
+      renderWordPanel();
+      try {
+        const cached = await getWordCache(wordProvider, 'auto', wordTargetLang, missing.map((token) => token.raw));
+        for (const token of missing) {
+          const hit = cached.get(token.raw);
+          if (hit) wordTranslations.set(token.key, hit);
+        }
+        if (seq !== wordLoadSeq) return;
+        const pending = missing.filter((token) => !wordTranslations.has(token.key));
+        if (pending.length) {
+          const response = await sendTranslate(
+            pending.map((token, index) => ({ id: `w${index}`, text: token.raw })),
+            'auto',
+            wordTargetLang,
+          );
+          if (seq !== wordLoadSeq) return;
+          if (!response.ok) {
+            wordError = response.error.message;
+            wordLoading = false;
+            renderWordPanel();
+            return;
+          }
+          const pairs: { word: string; text: string }[] = [];
+          for (const result of response.data.results) {
+            const index = Number(result.id.replace(/^w/, ''));
+            const token = pending[index];
+            if (!token || !result.text) continue;
+            wordTranslations.set(token.key, result.text);
+            pairs.push({ word: token.raw, text: result.text });
+          }
+          await putWordCache(wordProvider, 'auto', wordTargetLang, pairs);
+        }
+        wordLoading = false;
+        renderWordPanel();
+      } catch (error) {
+        if (seq !== wordLoadSeq) return;
+        wordError = (error as Error).message;
+        wordLoading = false;
+        renderWordPanel();
+      }
+    };
+
+    const addWordToVocab = async (token: WordToken) => {
+      const translation = wordTranslations.get(token.key);
+      if (!translation) {
+        showToast('这个词还没有译文');
+        return;
+      }
+      try {
+        const response = (await chrome.runtime.sendMessage({
+          type: 'vocab-add',
+          payload: {
+            term: token.raw,
+            translation,
+            sourceLang: wordSourceLang === 'auto' ? 'auto' : wordSourceLang,
+            targetLang: wordTargetLang,
+            context: wordContextText.slice(0, 500),
+            url: location.href,
+            title: document.title,
+          },
+        })) as { ok: boolean; data?: { added: boolean }; error?: { message: string } };
+        if (!response?.ok) {
+          showToast(response?.error?.message ?? '加入失败');
+          return;
+        }
+        wordVocab.set(token.key, translation);
+        showToast(response.data?.added ? '已加入单词本' : '单词本已更新');
+        renderWordPanel();
+      } catch (error) {
+        showToast(`加入失败：${(error as Error).message}`);
+      }
+    };
+
+    const openWordPanel = async () => {
+      if (!card || !wordPanelEl || !wordTokens.length) return;
+      wordOpen = true;
+      card.classList.add('words-open');
+      wordPageIndex = 0;
+      wordTranslations = new Map();
+      wordVocab = new Map();
+      wordError = '';
+      renderWordPanel();
+      requestAnimationFrame(() => wordPanelEl?.scrollIntoView({ block: 'nearest' }));
+      wordPanelEl.onclick = (event) => {
+        const target = (event.target as HTMLElement).closest('[data-word-act]') as HTMLElement | null;
+        if (!target) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const act = target.dataset.wordAct;
+        if (act === 'prev') { void loadWordPage(wordPageIndex - 1); return; }
+        if (act === 'next') { void loadWordPage(wordPageIndex + 1); return; }
+        if (act === 'retry') { void loadWordPage(wordPageIndex); return; }
+        const index = Number(target.dataset.index ?? -1);
+        const token = wordPage(wordTokens, wordPageIndex)[index];
+        if (!token) return;
+        if (act === 'speak') {
+          speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(token.raw);
+          utterance.lang = wordSourceLang === 'auto' ? 'en' : wordSourceLang;
+          speechSynthesis.speak(utterance);
+          return;
+        }
+        if (act === 'add') void addWordToVocab(token);
+      };
+      try {
+        const response = (await chrome.runtime.sendMessage({ type: 'vocab-get' })) as
+          | { ok: boolean; data?: { items?: { term: string; translation: string }[] } }
+          | null;
+        for (const item of response?.data?.items ?? []) {
+          const key = item.term.trim().toLowerCase();
+          wordVocab.set(key, item.translation);
+          wordTranslations.set(key, item.translation);
+        }
+      } catch {
+        // Word translation still works without the vocabulary lookup.
+      }
+      void loadWordPage(0);
+    };
+
+    const closeWordPanel = () => {
+      wordOpen = false;
+      card?.classList.remove('words-open');
+      wordLoadSeq += 1;
+      if (wordPanelEl) {
+        wordPanelEl.hidden = true;
+        wordPanelEl.innerHTML = '';
+      }
+    };
+
     const requestTranslation = async (text: string, rect: DOMRect, sourceEl: HTMLElement) => {
       hostEl?.setAttribute('data-tf-render', 'start');
       closeCard();
@@ -355,7 +588,8 @@ export default defineContentScript({
         <div class="quote"></div>
         <div class="divider"></div>
         <div class="text"><div class="skeleton" style="width:88%"></div><div class="skeleton" style="width:64%"></div></div>
-        <div class="row"><button data-act="vocab" disabled>＋单词本</button><button data-act="speak-source">朗读原文</button><button data-act="speak-target">朗读译文</button><button data-act="copy">复制</button><button data-act="close">关闭</button><span class="spacer"></span><span class="meta">翻译中…</span></div>
+        <div class="words" hidden></div>
+        <div class="row"><button data-act="vocab" disabled>＋单词本</button><button data-act="words" disabled>拆词</button><button data-act="speak-source">朗读原文</button><button data-act="speak-target">朗读译文</button><button data-act="copy">复制</button><button data-act="close">关闭</button><span class="spacer"></span><span class="meta">翻译中…</span></div>
       `;
       (card.querySelector('.quote') as HTMLElement).textContent = text;
       styleCardFromPalette(card, samplePalette(sourceEl), settingsCache?.selection.bubbleStyle ?? 'paper');
@@ -421,6 +655,29 @@ export default defineContentScript({
             }
           });
         }
+        wordContextText = text;
+        wordSourceLang = sourceLang || 'auto';
+        wordTargetLang = target;
+        wordProvider = response.data.provider;
+        wordTokens = extractWords(text, 'auto');
+        wordPanelEl = card.querySelector('.words') as HTMLElement | null;
+        const wordsBtn = card.querySelector('[data-act="words"]') as HTMLButtonElement | null;
+        if (wordsBtn) {
+          if (wordTokens.length === 0) {
+            wordsBtn.hidden = true;
+          } else {
+            wordsBtn.disabled = false;
+            wordsBtn.textContent = `拆词 · ${wordTokens.length}`;
+            wordsBtn.title = '拆出这句话的单词，逐个查看/加入单词本';
+            wordsBtn.addEventListener('click', (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (wordOpen) closeWordPanel();
+              else void openWordPanel();
+            });
+          }
+        }
+
         card.querySelector('[data-act="speak-source"]')?.addEventListener('click', () => {
           speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(text);

@@ -5,7 +5,7 @@
 - 开源双语网页翻译扩展（MV3），产品名 **译流 TransFlow**，MIT。
 - 代码目录：`/root/transflow`（本机唯一源码）。
 - 旧仓库 `shixiuhai/chrome_translate` 已于 2026-11-25 删除（GitHub 404、本地工作副本移走），归档在 `/root/backups/chrome_translate-2026-11-25.{tar.gz,bundle}` 与 `...-src/`。
-- 当前版本 **v1.15.0**：划词默认小写 `t`（单键/组合键可配），译文以**悬浮气泡**出现在选区右侧/下方/上方，带箭头；旧 `alt+s` 强制迁移，IME `Process` 用 `code` 兜底。
+- 当前版本 **v1.16.0**：划词默认小写 `t`（单键/组合键可配），译文以**悬浮气泡**出现在选区右侧/下方/上方，带箭头；旧 `alt+s` 强制迁移，IME `Process` 用 `code` 兜底。
 - 扩展 ID 已固定为 `hpdlgjmoidbdidccpkhjpbgkepgonlja`（manifest.key）；私钥 `~/.secrets/transflow-extension.pem`（600），`pnpm pack:crx` 打包。旧路径 ID `dnag...` 需一次性移除重装；设置页「版本检查」可选 management 权限一键移除旧版。
 - 气泡需 `window` 捕获 + MAIN world 桥（keybridge.content.ts）；宿主挂到 body 并每 500ms 检查重挂，防止被站点 hydration 删除。
 - **已发布 GitHub**：<https://github.com/shixiuhai/transflow>（public），v1.0.0 Release 附可安装 zip。
@@ -84,6 +84,7 @@ pnpm volc:e2e      # 扩展端到端（真实火山）
 
 - 扩展：`src/core/vocab/{store,sync,types}.ts`；气泡/弹窗「＋单词本」；设置页单词本卡片；默认 6h `chrome.alarms`；独立 `review.html` 复习页（间隔重复）与 `vocab.html` 管理页（搜索/筛选/编辑/导入导出/批量删除）。
 - - 官方用量：火山费用中心 `ListBillOverviewByProd`（`src/core/usage/billing.ts`），需 `BillingCenterReadOnlyAccess`；账单延迟 1–4h，免费额度内无账单行。
+- 拆词：气泡「拆词 · N」→ 20/页、最多200、`src/core/words` + `tf:wordcache`；每行朗读/加入单词本。
 - 划词键：有选区翻译选区；整页用独立 `selection.pageToggleKeys`（默认 `alt+t`），单 `t` 不触发整页。
 - iframe：content/keybridge 均 `allFrames:true` + `matchAboutBlank` + `matchOriginAsFallback`；页面级消息只走 `frameId:0`。
 - 视觉：四个扩展页面统一引入 `src/ui/tokens.css`（暖纸 + 墨绿，浅/深色 tokens），不要在新页面硬编码主背景。
