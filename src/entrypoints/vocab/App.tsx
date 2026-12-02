@@ -16,6 +16,7 @@ import type { VocabItem, VocabState } from '../../core/vocab/types';
 import { DEFAULT_SYNC_URL } from '../../core/vocab/sync';
 import WordBreakdown from '../../ui/WordBreakdown';
 import { copyText } from '../../core/clipboard';
+import { useSpeech } from '../../ui/useSpeech';
 import './style.css';
 
 const PAGE_SIZE = 50;
@@ -37,14 +38,6 @@ interface Editor {
 
 function looksSentence(term: string): boolean {
   return term.trim().split(/\s+/).length >= 3 || /[。！？.!?]/.test(term) || term.trim().length > 24;
-}
-
-function speakText(text: string, lang: string): void {
-  if (!text.trim()) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = lang === 'auto' ? 'en' : lang;
-  speechSynthesis.speak(utterance);
 }
 
 const emptyEditor = (): Editor => ({
@@ -77,6 +70,7 @@ export default function App() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editor, setEditor] = useState<Editor | null>(null);
   const [breakdown, setBreakdown] = useState<VocabItem | null>(null);
+  const speech = useSpeech();
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [restoreUuid, setRestoreUuid] = useState('');
@@ -327,9 +321,15 @@ export default function App() {
               <small>{item.nextReviewAt ? `复习 ${new Date(item.nextReviewAt).toLocaleDateString()}` : '待复习'}</small>
             </div>
             <div className="row-actions">
-              <button onClick={() => speakText(item.term, item.sourceLang)} title="朗读原文">朗读</button>
+              <button
+                className={speech.playing === `row:${item.id}` ? 'speaking' : ''}
+                onClick={() => speech.speak(`row:${item.id}`, item.term, item.sourceLang)}
+                title={speech.playing === `row:${item.id}` ? '停止朗读' : '朗读原文'}
+              >
+                {speech.playing === `row:${item.id}` ? '停止' : '朗读'}
+              </button>
               {looksSentence(item.term) && (
-                <button onClick={() => setBreakdown(item)} title="拆出这句话的单词">拆词</button>
+                <button onClick={() => { speech.stop(); setBreakdown(item); }} title="拆出这句话的单词">拆词</button>
               )}
               <button onClick={() => setEditor({
                 mode: 'edit', id: item.id, term: item.term, translation: item.translation,
@@ -357,16 +357,20 @@ export default function App() {
       )}
 
       {breakdown && (
-        <div className="overlay" onClick={() => setBreakdown(null)}>
+        <div className="overlay" onClick={() => { speech.stop(); setBreakdown(null); }}>
           <div className="modal word-modal" role="dialog" aria-modal="true" aria-label="拆词" onClick={(e) => e.stopPropagation()}>
             <div className="word-modal-head">
               <h2>拆词</h2>
-              <button className="ghost" onClick={() => setBreakdown(null)} aria-label="关闭">×</button>
+              <button className="ghost" onClick={() => { speech.stop(); setBreakdown(null); }} aria-label="关闭">×</button>
             </div>
             <p className="word-modal-source">{breakdown.term}</p>
             <div className="word-modal-actions">
-              <button className="secondary" onClick={() => speakText(breakdown.term, breakdown.sourceLang)}>朗读原文</button>
-              <button className="secondary" onClick={() => speakText(breakdown.translation, breakdown.targetLang)}>朗读译文</button>
+              <button className={`secondary ${speech.playing === 'modal-source' ? 'speaking' : ''}`} onClick={() => speech.speak('modal-source', breakdown.term, breakdown.sourceLang)}>
+                {speech.playing === 'modal-source' ? '停止朗读' : '朗读原文'}
+              </button>
+              <button className={`secondary ${speech.playing === 'modal-target' ? 'speaking' : ''}`} onClick={() => speech.speak('modal-target', breakdown.translation, breakdown.targetLang)}>
+                {speech.playing === 'modal-target' ? '停止朗读' : '朗读译文'}
+              </button>
             </div>
             <WordBreakdown
               text={breakdown.term}

@@ -87,3 +87,5 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
 }
 
 .editor textarea:focus, .editor textarea:focus-visible { outline: none; border-bottom-color: var(--tf-accent); }
+
+.result .acts button.speaking { background: var(--tf-accent-soft); color: var(--tf-accent); opacity: 1; font-weight: 650; }

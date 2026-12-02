@@ -18,3 +18,4 @@
 .wb-error { font-size: 11px; color: var(--tf-danger); padding: 5px 0; }
 .wb-error button { margin-left: 6px; border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: 10.5px; }
 .wb-empty { font-size: 11.5px; color: var(--tf-muted); padding: 8px 0; }
+.wb-act.speaking { background: var(--tf-accent-soft); color: var(--tf-accent); border-color: color-mix(in srgb, var(--tf-accent) 30%, var(--tf-line)); }

@@ -70,7 +70,7 @@ const STYLE = `
   }
   .trigger.show { opacity: 1; transform: translateY(0); }
   .card {
-    position: absolute; width: min(360px, calc(100vw - 24px)); max-height: min(62vh, 560px); overflow: auto;
+    position: absolute; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto;
     background: var(--tf-card-bg, rgba(255,255,255,.90));
     color: var(--tf-card-fg, #111318);
     border: 1px solid var(--tf-card-border, rgba(16,24,40,.08));
@@ -134,12 +134,21 @@ const STYLE = `
     color: var(--tf-card-quote); opacity: .8;
   }
 
+  .quote-wrap { margin-bottom: 10px; }
   .quote {
-    font-size: 13px; line-height: 1.55; color: #5F6E66; margin-bottom: 10px; font-weight: 450;
+    font-size: 14px; line-height: 1.55; color: #5F6E66; margin: 0; font-weight: 450;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
+  .quote.expanded {
+    display: block; -webkit-line-clamp: unset; max-height: 180px; overflow: auto; padding-right: 2px;
+  }
+  .quote-toggle {
+    display: block; margin: 3px 0 0 auto; border: 0; background: transparent;
+    color: var(--tf-card-quote, #5F6E66); font: inherit; font-size: 10.5px; padding: 2px 0; cursor: pointer;
+  }
+  .quote-toggle[hidden] { display: none; }
   .divider { height: 1px; background: currentColor; opacity: .08; margin: 0 -16px 10px; }
-  .text { font-size: 15.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; min-height: 22px; }
+  .text { font-size: 16px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; min-height: 22px; }
   .words { margin: 9px -16px 0; padding: 9px 16px 0; border-top: 1px solid var(--tf-card-border, rgba(16,24,40,.08)); }
   .words[hidden] { display: none; }
   .words-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--tf-card-quote, #667085); margin-bottom: 3px; }
@@ -157,17 +166,23 @@ const STYLE = `
   .word-main span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--tf-card-quote, #667085); }
   .word-act { width: 24px; height: 24px; border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); border-radius: 6px; background: transparent; color: inherit; font-size: 11px; line-height: 1; padding: 0; opacity: .72; }
   .word-act:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .word-act.speaking, .row button.speaking { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; opacity: 1; font-weight: 650; }
   .word-act:disabled { opacity: .35; cursor: default; }
   .words-foot { display: flex; align-items: center; gap: 6px; padding: 6px 0 2px; font-size: 10px; color: var(--tf-card-quote, #667085); }
   .words-foot button { border: 1px solid var(--tf-card-border, rgba(16,24,40,.12)); background: transparent; color: inherit; border-radius: 5px; padding: 3px 7px; font-size: 10px; }
   .words-foot button:disabled { opacity: .35; cursor: default; }
   .words-foot span { margin-left: auto; font-variant-numeric: tabular-nums; }
   .card.words-open .words-list { max-height: 170px; }
-  .card.words-open .row { position: sticky; bottom: 0; z-index: 2; background: var(--tf-card-bg, #fff); }
   .words-empty { font-size: 11px; color: var(--tf-card-quote, #667085); padding: 6px 0 3px; }
   .words-error { font-size: 11px; color: #B42318; padding: 5px 0; }
   .words-error button { margin-left: 6px; border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: 10.5px; }
-  .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 9px -16px 0; padding: 7px 12px 3px; border-top: 1px solid rgba(16,24,40,.06); }
+  .row {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    margin: 9px -16px 0; padding: 7px 12px 3px;
+    border-top: 1px solid rgba(16,24,40,.06);
+    position: sticky; bottom: 0; z-index: 2;
+    background: var(--tf-card-bg, #fff);
+  }
   .row button {
     border: 0; background: transparent; font: inherit; font-size: 12px; color: inherit; opacity: .78;
     padding: 5px 8px; border-radius: 6px; cursor: pointer;
@@ -274,10 +289,66 @@ export default defineContentScript({
     let wordLoadSeq = 0;
     let wordContextText = '';
     let wordPanelEl: HTMLElement | null = null;
+    let speech: { kind: 'source' | 'target' | 'word'; key?: string } | null = null;
 
     const hideTrigger = () => trigger?.classList.remove('show');
 
+    function updateSpeechUi() {
+      if (!card) return;
+      const setButton = (selector: string, active: boolean, onLabel: string, offLabel: string) => {
+        const button = card?.querySelector(selector) as HTMLButtonElement | null;
+        if (!button) return;
+        button.textContent = active ? onLabel : offLabel;
+        button.classList.toggle('speaking', active);
+        button.setAttribute('aria-label', active ? '停止朗读' : offLabel);
+      };
+      setButton('[data-act="speak-source"]', speech?.kind === 'source', '停止', '朗读原文');
+      setButton('[data-act="speak-target"]', speech?.kind === 'target', '停止', '朗读译文');
+      const tokens = wordPage(wordTokens, wordPageIndex);
+      card.querySelectorAll('[data-word-act="speak"]').forEach((node, index) => {
+        const button = node as HTMLButtonElement;
+        const active = speech?.kind === 'word' && speech.key === tokens[index]?.key;
+        button.textContent = active ? '■' : '▶';
+        button.classList.toggle('speaking', active);
+        button.setAttribute('aria-label', active ? '停止朗读' : `朗读 ${tokens[index]?.raw ?? ''}`);
+      });
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      speech = null;
+      updateSpeechUi();
+    }
+
+    function speakBubble(text: string, lang: string, kind: 'source' | 'target' | 'word', key?: string) {
+      if (!text.trim() || !('speechSynthesis' in window)) return;
+      if (speech?.kind === kind && speech.key === key) {
+        stopSpeech();
+        return;
+      }
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang === 'auto' ? 'en' : lang;
+      utterance.onend = () => {
+        if (speech?.kind === kind && speech.key === key) {
+          speech = null;
+          updateSpeechUi();
+        }
+      };
+      utterance.onerror = () => {
+        if (speech?.kind === kind && speech.key === key) {
+          speech = null;
+          updateSpeechUi();
+          showToast('朗读失败');
+        }
+      };
+      speech = { kind, key };
+      updateSpeechUi();
+      speechSynthesis.speak(utterance);
+    }
+
     const closeCard = () => {
+      stopSpeech();
       card?.remove();
       card = null;
       wordPanelEl = null;
@@ -409,9 +480,10 @@ export default defineContentScript({
       const rows = tokens.map((token, index) => {
         const translation = wordTranslations.get(token.key) ?? '';
         const saved = wordVocab.has(token.key);
+        const active = speech?.kind === 'word' && speech.key === token.key;
         return `<div class="word-row">
           <div class="word-main"><b>${escapeHtml(token.raw)}</b><span>${translation ? escapeHtml(translation) : '…'}</span></div>
-          <button class="word-act" data-word-act="speak" data-index="${index}" title="朗读" aria-label="朗读 ${escapeHtml(token.raw)}">▶</button>
+          <button class="word-act ${active ? 'speaking' : ''}" data-word-act="speak" data-index="${index}" title="${active ? '停止朗读' : '朗读'}" aria-label="${active ? '停止朗读' : `朗读 ${escapeHtml(token.raw)}`}">${active ? '■' : '▶'}</button>
           <button class="word-act" data-word-act="add" data-index="${index}" ${saved ? 'disabled' : ''} title="${saved ? '已在单词本' : '加入单词本'}" aria-label="${saved ? '已在单词本' : '加入单词本'}">${saved ? '✓' : '＋'}</button>
         </div>`;
       }).join('');
@@ -541,10 +613,7 @@ export default defineContentScript({
         const token = wordPage(wordTokens, wordPageIndex)[index];
         if (!token) return;
         if (act === 'speak') {
-          speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(token.raw);
-          utterance.lang = wordSourceLang === 'auto' ? 'en' : wordSourceLang;
-          speechSynthesis.speak(utterance);
+          speakBubble(token.raw, wordSourceLang === 'auto' ? 'en' : wordSourceLang, 'word', token.key);
           return;
         }
         if (act === 'add') void addWordToVocab(token);
@@ -565,6 +634,7 @@ export default defineContentScript({
     };
 
     const closeWordPanel = () => {
+      if (speech?.kind === 'word') stopSpeech();
       wordOpen = false;
       card?.classList.remove('words-open');
       wordLoadSeq += 1;
@@ -587,15 +657,28 @@ export default defineContentScript({
       card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
-        <div class="quote"></div>
+        <div class="quote-wrap"><div class="quote"></div><button class="quote-toggle" hidden>展开原文</button></div>
         <div class="divider"></div>
         <div class="text"><div class="skeleton" style="width:88%"></div><div class="skeleton" style="width:64%"></div></div>
         <div class="words" hidden></div>
         <div class="row"><button data-act="vocab" disabled>＋单词本</button><button data-act="words" disabled>拆词</button><button data-act="speak-source">朗读原文</button><button data-act="speak-target">朗读译文</button><button data-act="copy">复制</button><button data-act="close">关闭</button><span class="spacer"></span><span class="meta">翻译中…</span></div>
       `;
       const quoteEl = card.querySelector('.quote') as HTMLElement;
+      const quoteToggle = card.querySelector('.quote-toggle') as HTMLButtonElement | null;
       quoteEl.textContent = text;
       quoteEl.title = text;
+      if (quoteToggle) {
+        requestAnimationFrame(() => {
+          quoteToggle.hidden = quoteEl.scrollHeight <= quoteEl.clientHeight + 2;
+        });
+        quoteToggle.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const expanded = quoteEl.classList.toggle('expanded');
+          quoteToggle.textContent = expanded ? '收起原文' : '展开原文';
+          if (!expanded) quoteEl.scrollTop = 0;
+        });
+      }
       styleCardFromPalette(card, samplePalette(sourceEl), settingsCache?.selection.bubbleStyle ?? 'paper');
       layer.appendChild(card);
       hostEl?.setAttribute('data-tf-bubble', 'open');
@@ -684,16 +767,10 @@ export default defineContentScript({
         }
 
         card.querySelector('[data-act="speak-source"]')?.addEventListener('click', () => {
-          speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = sourceLang;
-          speechSynthesis.speak(utterance);
+          speakBubble(text, sourceLang, 'source');
         });
         card.querySelector('[data-act="speak-target"]')?.addEventListener('click', () => {
-          speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(translated);
-          utterance.lang = target;
-          speechSynthesis.speak(utterance);
+          speakBubble(translated, target, 'target');
         });
         card.querySelector('[data-act="close"]')?.addEventListener('click', closeCard);
       } catch (error) {

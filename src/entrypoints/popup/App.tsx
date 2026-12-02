@@ -5,6 +5,7 @@ import type { Settings } from '../../core/settings/schema';
 import { dueVocabItems, loadVocab } from '../../core/vocab/store';
 import { TabIcon } from './TabIcon';
 import { copyText } from '../../core/clipboard';
+import { useSpeech } from '../../ui/useSpeech';
 
 const send = <T,>(message: RuntimeMessage) =>
   chrome.runtime.sendMessage(message) as Promise<RuntimeResponse<T>>;
@@ -38,6 +39,7 @@ export default function App() {
   const [pageStatus, setPageStatus] = useState<{ translated: boolean; active: boolean; done: number; total: number } | null>(null);
   const [vocabCount, setVocabCount] = useState(0);
   const [dueCount, setDueCount] = useState(0);
+  const speech = useSpeech();
 
   useEffect(() => {
     void (async () => {
@@ -270,28 +272,18 @@ export default function App() {
             {vocabSaved ? '已加入' : '＋单词本'}
           </button>
           <button
-            onClick={() => {
-              if (!text.trim()) return;
-              speechSynthesis.cancel();
-              const utterance = new SpeechSynthesisUtterance(text.trim());
-              utterance.lang = from === 'auto' ? document.documentElement.lang || 'en' : from;
-              speechSynthesis.speak(utterance);
-            }}
+            className={speech.playing === 'source' ? 'speaking' : ''}
+            onClick={() => speech.speak('source', text.trim(), from === 'auto' ? document.documentElement.lang || 'en' : from)}
             disabled={!text.trim()}
           >
-            朗读原文
+            {speech.playing === 'source' ? '停止' : '朗读原文'}
           </button>
           <button
-            onClick={() => {
-              if (!result) return;
-              speechSynthesis.cancel();
-              const utterance = new SpeechSynthesisUtterance(result);
-              utterance.lang = to === 'zh' ? 'zh-CN' : to;
-              speechSynthesis.speak(utterance);
-            }}
+            className={speech.playing === 'target' ? 'speaking' : ''}
+            onClick={() => speech.speak('target', result, to === 'zh' ? 'zh-CN' : to)}
             disabled={!result}
           >
-            朗读译文
+            {speech.playing === 'target' ? '停止' : '朗读译文'}
           </button>
           <button onClick={() => void copy()} disabled={!result}>
             复制

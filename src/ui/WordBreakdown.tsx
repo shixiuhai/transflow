@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { extractWords, wordPage, wordPageCount } from '../core/words';
 import { getWordCache, putWordCache } from '../core/words/cache';
+import { useSpeech } from './useSpeech';
 import './wordbreakdown.css';
 
 interface Props {
@@ -27,6 +28,7 @@ export default function WordBreakdown({ text, sourceLang, targetLang, savedTerms
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const provider = useRef('');
+  const speech = useSpeech();
   const seq = useRef(0);
   const cache = useRef(new Map<string, string>());
 
@@ -109,13 +111,6 @@ export default function WordBreakdown({ text, sourceLang, targetLang, savedTerms
     };
   }, [text, page, sourceLang, targetLang, retry]); // pageTokens derives from these
 
-  const speak = (word: string) => {
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(word);
-    utterance.lang = sourceLang === 'auto' ? 'en' : sourceLang;
-    speechSynthesis.speak(utterance);
-  };
-
   const add = async (token: { raw: string; key: string }) => {
     const translation = translations.get(token.key);
     if (!translation || !onAdd) return;
@@ -146,10 +141,12 @@ export default function WordBreakdown({ text, sourceLang, targetLang, savedTerms
         {pageTokens.map((token) => {
           const translation = translations.get(token.key);
           const isSaved = saved.has(token.key);
+          const key = `word:${token.key}`;
+          const active = speech.playing === key;
           return (
             <div className="wb-row" key={token.key}>
               <div className="wb-main"><b>{token.raw}</b><span>{translation ?? '…'}</span></div>
-              <button className="wb-act" onClick={() => speak(token.raw)} title="朗读" aria-label={`朗读 ${token.raw}`}>▶</button>
+              <button className={`wb-act ${active ? 'speaking' : ''}`} onClick={() => speech.speak(key, token.raw, sourceLang)} title={active ? '停止朗读' : '朗读'} aria-label={active ? '停止朗读' : `朗读 ${token.raw}`}>{active ? '■' : '▶'}</button>
               {onAdd && (
                 <button className="wb-act" onClick={() => void add(token)} disabled={isSaved || !translation} title={isSaved ? '已在单词本' : '加入单词本'} aria-label={isSaved ? '已在单词本' : `加入单词本 ${token.raw}`}>
                   {isSaved ? '✓' : '＋'}
