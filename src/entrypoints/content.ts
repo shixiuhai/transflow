@@ -70,14 +70,15 @@ const STYLE = `
   }
   .trigger.show { opacity: 1; transform: translateY(0); }
   .card {
-    position: absolute; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto;
+    position: absolute; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 620px);
+    display: flex; flex-direction: column; overflow: visible;
     background: var(--tf-card-bg, rgba(255,255,255,.90));
     color: var(--tf-card-fg, #111318);
     border: 1px solid var(--tf-card-border, rgba(16,24,40,.08));
     border-radius: 16px;
     box-shadow: var(--tf-card-shadow, 0 12px 32px rgba(16,24,40,.14));
     backdrop-filter: var(--tf-card-blur, none);
-    padding: 14px 16px 9px; pointer-events: auto;
+    padding: 0; pointer-events: auto;
   }
   .card::before {
     content: ""; position: absolute; width: 10px; height: 10px;
@@ -89,16 +90,17 @@ const STYLE = `
   .card[data-placement="bottom"]::before { top: -5px; left: var(--tf-arrow-left, 24px); border-right: 0; border-bottom: 0; }
   .card[data-placement="top"]::before { bottom: -5px; left: var(--tf-arrow-left, 24px); border-left: 0; border-top: 0; }
   .card-grip {
-    position: sticky; top: 0; z-index: 3;
-    margin: 0 -16px 6px; padding: 2px 12px 0;
-    height: 20px; display: flex; align-items: center; justify-content: flex-end;
+    flex: none; height: 24px; padding: 0 12px;
+    display: flex; align-items: center; justify-content: flex-end;
     color: var(--tf-card-quote, #5F6E66); background: var(--tf-card-bg, #fff);
     border-bottom: 1px solid var(--tf-card-border, rgba(16,24,40,.08));
-    font-size: 10.5px; line-height: 1; letter-spacing: 0; opacity: .55;
+    border-radius: 16px 16px 0 0;
+    font-size: 10.5px; line-height: 1; letter-spacing: 0; opacity: .6;
     cursor: grab; user-select: none; touch-action: none;
   }
   .card-grip:hover, .card-grip:focus-visible { opacity: 1; outline: 2px solid rgba(15,118,110,.55); outline-offset: -2px; }
   .card.dragging .card-grip { cursor: grabbing; }
+  .card-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 16px 9px; border-radius: 0 0 16px 16px; }
   .card.dragging { user-select: none; }
 
   .card[data-style="paper"] {
@@ -691,11 +693,13 @@ export default defineContentScript({
       card.className = 'card';
       card.innerHTML = `
         <div class="card-grip" role="button" tabindex="0" title="拖动卡片" aria-label="拖动卡片">⠿ 拖动</div>
+        <div class="card-body">
         <div class="quote-wrap"><div class="quote"></div><button class="quote-toggle" hidden>展开原文</button></div>
         <div class="divider"></div>
         <div class="text"><div class="skeleton" style="width:88%"></div><div class="skeleton" style="width:64%"></div></div>
         <div class="words" hidden></div>
         <div class="row"><button data-act="vocab" disabled>＋单词本</button><button data-act="words" disabled>拆词</button><button data-act="speak-source">朗读原文</button><button data-act="speak-target">朗读译文</button><button data-act="copy">复制</button><button data-act="close">关闭</button><span class="spacer"></span><span class="meta">翻译中…</span></div>
+        </div>
       `;
       const quoteEl = card.querySelector('.quote') as HTMLElement;
       const quoteToggle = card.querySelector('.quote-toggle') as HTMLButtonElement | null;
