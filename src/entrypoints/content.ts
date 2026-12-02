@@ -88,6 +88,18 @@ const STYLE = `
   .card[data-placement="right"]::before { left: -5px; top: var(--tf-arrow-top, 50%); border-right: 0; border-top: 0; }
   .card[data-placement="bottom"]::before { top: -5px; left: var(--tf-arrow-left, 24px); border-right: 0; border-bottom: 0; }
   .card[data-placement="top"]::before { bottom: -5px; left: var(--tf-arrow-left, 24px); border-left: 0; border-top: 0; }
+  .card-grip {
+    position: sticky; top: 0; z-index: 3;
+    margin: 0 -16px 6px; padding: 2px 12px 0;
+    height: 20px; display: flex; align-items: center; justify-content: flex-end;
+    color: var(--tf-card-quote, #5F6E66); background: var(--tf-card-bg, #fff);
+    border-bottom: 1px solid var(--tf-card-border, rgba(16,24,40,.08));
+    font-size: 10.5px; line-height: 1; letter-spacing: 0; opacity: .55;
+    cursor: grab; user-select: none; touch-action: none;
+  }
+  .card-grip:hover, .card-grip:focus-visible { opacity: 1; outline: 2px solid rgba(15,118,110,.55); outline-offset: -2px; }
+  .card.dragging .card-grip { cursor: grabbing; }
+  .card.dragging { user-select: none; }
 
   .card[data-style="paper"] {
     --tf-card-bg: #FBF7EC;
@@ -272,6 +284,9 @@ export default defineContentScript({
     }, 500);
     let trigger: HTMLButtonElement | null = null;
     let card: HTMLDivElement | null = null;
+    let cardAnchor: DOMRect | null = null;
+    let cardDragged = false;
+    let cardObserver: ResizeObserver | null = null;
     let toastTimer: number | null = null;
     let ambient: HTMLDivElement | null = null;
     let pageJob: PageJob | null = null;
@@ -349,8 +364,12 @@ export default defineContentScript({
 
     const closeCard = () => {
       stopSpeech();
+      cardObserver?.disconnect();
+      cardObserver = null;
       card?.remove();
       card = null;
+      cardAnchor = null;
+      cardDragged = false;
       wordPanelEl = null;
       wordTokens = [];
       wordTranslations = new Map();
@@ -404,7 +423,7 @@ export default defineContentScript({
       const margin = 12;
       const gap = 12;
       const box = target.getBoundingClientRect();
-      const width = box.width || 340;
+      const width = box.width || 360;
       const height = box.height || 180;
 
       let placement: 'right' | 'bottom' | 'top' = 'right';
@@ -436,6 +455,20 @@ export default defineContentScript({
 
       target.style.left = `${left}px`;
       target.style.top = `${top}px`;
+    };
+
+    const ensureCardInViewport = () => {
+      if (!card) return;
+      const margin = 12;
+      const maxHeight = Math.max(160, Math.min(Math.round(window.innerHeight * 0.7), window.innerHeight - margin * 2));
+      card.style.maxHeight = `${maxHeight}px`;
+      const box = card.getBoundingClientRect();
+      const width = Math.min(box.width, window.innerWidth - margin * 2);
+      if (Math.abs(width - box.width) > 0.5) card.style.width = `${width}px`;
+      const left = Math.min(Math.max(margin, box.left), Math.max(margin, window.innerWidth - width - margin));
+      const top = Math.min(Math.max(margin, box.top), Math.max(margin, window.innerHeight - box.height - margin));
+      if (Math.abs(left - box.left) > 0.5) card.style.left = `${left}px`;
+      if (Math.abs(top - box.top) > 0.5) card.style.top = `${top}px`;
     };
 
     const styleCardFromPalette = (target: HTMLElement, palette: Palette, style: 'auto' | 'paper' | 'glass' | 'contrast') => {
@@ -657,6 +690,7 @@ export default defineContentScript({
       card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
+        <div class="card-grip" role="button" tabindex="0" title="拖动卡片" aria-label="拖动卡片">⠿ 拖动</div>
         <div class="quote-wrap"><div class="quote"></div><button class="quote-toggle" hidden>展开原文</button></div>
         <div class="divider"></div>
         <div class="text"><div class="skeleton" style="width:88%"></div><div class="skeleton" style="width:64%"></div></div>
@@ -680,10 +714,58 @@ export default defineContentScript({
         });
       }
       styleCardFromPalette(card, samplePalette(sourceEl), settingsCache?.selection.bubbleStyle ?? 'paper');
+      cardAnchor = anchor;
+      cardDragged = false;
       layer.appendChild(card);
       hostEl?.setAttribute('data-tf-bubble', 'open');
       hostEl?.setAttribute('data-tf-render', 'appended');
       positionCard(card, anchor);
+      ensureCardInViewport();
+      cardObserver = new ResizeObserver(() => ensureCardInViewport());
+      cardObserver.observe(card);
+      const grip = card.querySelector('.card-grip') as HTMLElement | null;
+      if (grip) {
+        let drag: { pointerId: number; x: number; y: number; left: number; top: number } | null = null;
+        const endDrag = () => {
+          drag = null;
+          card?.classList.remove('dragging');
+          ensureCardInViewport();
+        };
+        grip.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0 || !card) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const box = card.getBoundingClientRect();
+          drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: box.left, top: box.top };
+          cardDragged = true;
+          card.classList.add('dragging');
+          card.dataset.dragged = 'true';
+          grip.setPointerCapture(event.pointerId);
+        });
+        grip.addEventListener('pointermove', (event) => {
+          if (!drag || !card || event.pointerId !== drag.pointerId) return;
+          const width = card.offsetWidth;
+          const height = card.offsetHeight;
+          const left = Math.min(Math.max(6, drag.left + event.clientX - drag.x), Math.max(6, window.innerWidth - width - 6));
+          const top = Math.min(Math.max(6, drag.top + event.clientY - drag.y), Math.max(6, window.innerHeight - height - 6));
+          card.style.left = `${left}px`;
+          card.style.top = `${top}px`;
+        });
+        grip.addEventListener('pointerup', endDrag);
+        grip.addEventListener('pointercancel', endDrag);
+        grip.addEventListener('keydown', (event) => {
+          if (!card || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          event.preventDefault();
+          const box = card.getBoundingClientRect();
+          const step = event.shiftKey ? 24 : 8;
+          const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
+          const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
+          card.style.left = `${Math.min(Math.max(6, box.left + dx), window.innerWidth - card.offsetWidth - 6)}px`;
+          card.style.top = `${Math.min(Math.max(6, box.top + dy), window.innerHeight - card.offsetHeight - 6)}px`;
+          cardDragged = true;
+          card.dataset.dragged = 'true';
+        });
+      }
 
       try {
         const settings = await getSettings().catch(() => null);
@@ -700,7 +782,8 @@ export default defineContentScript({
         const translated = response.data.results[0]?.text ?? '';
         textEl.textContent = translated;
         metaEl.textContent = `${response.data.provider} · ${response.data.latencyMs} ms`;
-        positionCard(card, anchor);
+        if (!cardDragged) positionCard(card, anchor);
+        ensureCardInViewport();
 
         card.querySelector('[data-act="copy"]')?.addEventListener('click', async () => {
           const ok = await copyText(translated);
@@ -1284,6 +1367,7 @@ export default defineContentScript({
       attributeFilter: ['data-tf-key-press'],
     });
     window.setInterval(checkBridge, 150);
+    window.addEventListener('resize', ensureCardInViewport, { passive: true });
 
     // Wake the MV3 service worker on page load so settings/cache requests are warm.
     try {
