@@ -73,6 +73,7 @@ export default function App() {
   const speech = useSpeech();
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [uuidCopied, setUuidCopied] = useState(false);
   const [restoreUuid, setRestoreUuid] = useState('');
   const [showSync, setShowSync] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -284,7 +285,7 @@ export default function App() {
 
       {showSync && (
         <section className="syncbox">
-          <div className="uuid"><code>{state.uuid}</code><button onClick={async () => { const ok = await copyText(state.uuid); notify(ok ? 'UUID 已复制' : '复制失败，请手动选中', ok ? 'ok' : 'err'); }}>复制 UUID</button></div>
+          <div className="uuid"><code>{state.uuid}</code><button className={uuidCopied ? 'copied' : ''} aria-live="polite" onClick={async () => { const ok = await copyText(state.uuid); if (ok) { setUuidCopied(true); window.setTimeout(() => setUuidCopied(false), 1600); } notify(ok ? 'UUID 已复制' : '复制失败，请手动选中', ok ? 'ok' : 'err'); }}>{uuidCopied ? '已复制 ✓' : '复制 UUID'}</button></div>
           <div className="restore">
             <input value={restoreUuid} onChange={(e) => setRestoreUuid(e.target.value)} placeholder="输入旧 UUID 恢复/合并" />
             <button onClick={() => void restore()} disabled={busy}>恢复</button>

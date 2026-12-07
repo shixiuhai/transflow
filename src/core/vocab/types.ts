@@ -29,6 +29,12 @@ export interface VocabSyncState {
 export interface VocabState {
   version: 1;
   uuid: string;
+  /**
+   * IDs this install has used before, newest first. Local only: it exists so
+   * switching the sync UUID is reversible — the old bucket stays on the server,
+   * and without this list a user who forgets the old ID can never reach it again.
+   */
+  uuidHistory?: string[];
   items: VocabItem[];
   deleted: Record<string, number>;
   updatedAt: number;

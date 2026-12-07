@@ -11,8 +11,10 @@ import { copyText } from '../../core/clipboard';
 import { formatShortcut, normalizeShortcut } from '../../core/shortcut';
 import {
   dueVocabItems,
+  isVocabUuid,
   loadVocab,
   saveVocab,
+  setVocabUuid,
 } from '../../core/vocab/store';
 import type { VocabState } from '../../core/vocab/types';
 import type { PageMode } from '../../core/settings/schema';
@@ -113,6 +115,10 @@ export default function App() {
   const [manageState, setManageState] = useState<'unknown' | 'ready' | 'denied'>('unknown');
   const [vocab, setVocab] = useState<VocabState | null>(null);
   const [vocabBusy, setVocabBusy] = useState(false);
+  // 同步 UUID 可改：换设备时手里那个 ID 可能来自旧机器，或者用户想自己指定。
+  const [editingUuid, setEditingUuid] = useState(false);
+  const [uuidDraft, setUuidDraft] = useState('');
+  const [uuidCopied, setUuidCopied] = useState(false);
   const [glossaryText, setGlossaryText] = useState('');
   const [usage, setUsage] = useState<{ total: number; byProvider: Record<string, number> } | null>(null);
   const [billing, setBilling] = useState<BillingResult | null>(null);
@@ -226,6 +232,48 @@ export default function App() {
   const notify = (text: string, kind: 'ok' | 'err' = 'ok') => {
     setToast({ kind, text });
     window.setTimeout(() => setToast(null), 3200);
+  };
+
+  const saveUuid = async () => {
+    if (!vocab) return;
+    const next = uuidDraft.trim().toLowerCase();
+    if (!isVocabUuid(next)) {
+      notify('UUID 格式不对：需要 v4，形如 550e8400-e29b-41d4-a716-446655440000', 'err');
+      return;
+    }
+    if (next === vocab.uuid) {
+      setEditingUuid(false);
+      notify('UUID 未变化');
+      return;
+    }
+    const ok = window.confirm(
+      `切换到 ${next}？\n\n` +
+        `· 本机 ${vocab.items.length} 条词条会合并到新 ID 下\n` +
+        `· 新 ID 在云端已有的词条会拉下来（更新时间新者优先）\n` +
+        `· 当前 ID ${vocab.uuid} 的云端数据不会删除，但之后不再自动同步\n` +
+        `· 它会留在「最近使用」里，可以一键切回`,
+    );
+    if (!ok) return;
+    setVocabBusy(true);
+    try {
+      await setVocabUuid(next);
+      setVocab(await loadVocab());
+      setEditingUuid(false);
+      notify('UUID 已切换，正在同步…');
+      try {
+        const response = await send<{ items: number; lastSyncAt: number }>({ type: 'vocab-sync-now' });
+        if (!response.ok) throw new Error(response.error.message);
+        setVocab(await loadVocab());
+        notify(`已切换到新 UUID 并同步 · ${response.data.items} 条`);
+      } catch (error) {
+        setVocab(await loadVocab());
+        notify(`UUID 已保存，但同步失败：${(error as Error).message}`, 'err');
+      }
+    } catch (error) {
+      notify(`保存 UUID 失败：${(error as Error).message}`, 'err');
+    } finally {
+      setVocabBusy(false);
+    }
   };
 
   const syncVocabNow = async () => {
@@ -806,18 +854,105 @@ export default function App() {
         </p>
 
         <div className="vocab-uuid">
-          <code>{vocab?.uuid ?? '加载中…'}</code>
-          <button
-            className="btn"
-            onClick={async () => {
-              if (!vocab) return;
-              const ok = await copyText(vocab.uuid);
-              notify(ok ? 'UUID 已复制' : '复制失败，请手动选中 UUID', ok ? 'ok' : 'err');
-            }}
-          >
-            复制 UUID
-          </button>
+          {editingUuid ? (
+            <>
+              <input
+                className="uuid-input"
+                value={uuidDraft}
+                onChange={(event) => setUuidDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') void saveUuid();
+                  if (event.key === 'Escape') setEditingUuid(false);
+                }}
+                placeholder="550e8400-e29b-41d4-a716-446655440000"
+                aria-label="同步 UUID"
+                spellCheck={false}
+                autoComplete="off"
+              />
+              <button className="btn primary" disabled={vocabBusy} onClick={() => void saveUuid()}>
+                保存
+              </button>
+              <button className="btn" onClick={() => setEditingUuid(false)}>
+                取消
+              </button>
+            </>
+          ) : (
+            <>
+              <code>{vocab?.uuid ?? '加载中…'}</code>
+              <button
+                className={`btn${uuidCopied ? ' btn-copied' : ''}`}
+                aria-live="polite"
+                onClick={async () => {
+                  if (!vocab) return;
+                  const ok = await copyText(vocab.uuid);
+                  if (ok) {
+                    setUuidCopied(true);
+                    window.setTimeout(() => setUuidCopied(false), 1600);
+                  }
+                  notify(ok ? 'UUID 已复制' : '复制失败，请手动选中 UUID', ok ? 'ok' : 'err');
+                }}
+              >
+                {uuidCopied ? '已复制 ✓' : '复制 UUID'}
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  setUuidDraft(vocab?.uuid ?? '');
+                  setEditingUuid(true);
+                }}
+              >
+                修改
+              </button>
+            </>
+          )}
         </div>
+        {editingUuid && (
+          <p className="desc" style={{ fontSize: 11.5, marginTop: -6 }}>
+            必须是 v4 UUID。保存后本机词条会合并到新 ID；旧 ID 的云端数据保留在「最近使用」里，可切回。
+            换设备时把另一台机器上的 UUID 填进来即可接上。
+          </p>
+        )}
+        {!editingUuid && (vocab?.uuidHistory?.length ?? 0) > 0 && (
+          <p className="desc uuid-history" style={{ fontSize: 11.5 }}>
+            最近使用：
+            {vocab!.uuidHistory!.slice(0, 3).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="uuid-chip"
+                title={`切回 ${id}`}
+                disabled={vocabBusy}
+                onClick={() => {
+                  if (!window.confirm(`切回 ${id}？\n\n本机词条会合并回那个 ID，云端数据按更新时间取新者。`)) return;
+                  setUuidDraft(id);
+                  setEditingUuid(false);
+                  void (async () => {
+                    setVocabBusy(true);
+                    try {
+                      await setVocabUuid(id);
+                      setVocab(await loadVocab());
+                      notify('已切回，正在同步…');
+                      try {
+                        const response = await send<{ items: number; lastSyncAt: number }>({ type: 'vocab-sync-now' });
+                        if (!response.ok) throw new Error(response.error.message);
+                        setVocab(await loadVocab());
+                        notify(`已切回并同步 · ${response.data.items} 条`);
+                      } catch (error) {
+                        notify(`已切回，但同步失败：${(error as Error).message}`, 'err');
+                      }
+                    } catch (error) {
+                      notify(`切回失败：${(error as Error).message}`, 'err');
+                    } finally {
+                      setVocabBusy(false);
+                    }
+                  })();
+                }}
+              >
+                {id.slice(0, 8)}…
+              </button>
+            ))}
+          </p>
+        )}
 
         <div className="vocab-summary">
           <span><b>{vocab?.items.length ?? 0}</b> 条 · <b>{vocab ? dueVocabItems(vocab.items).length : 0}</b> 待复习</span>

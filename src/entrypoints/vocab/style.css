@@ -46,6 +46,7 @@ button { cursor: pointer; }
 .uuid, .restore { display: flex; gap: 8px; align-items: center; }
 .uuid code { flex: 1; min-width: 0; font-size: 11px; background: var(--tf-bg-soft); border: 1px solid var(--tf-line); border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; color: var(--tf-muted); }
 .uuid button, .restore button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--tf-line); background: var(--tf-bg); border-radius: 7px; padding: 7px 10px; font-size: 11.5px; color: var(--tf-ink); }
+.uuid button.copied { border-color: var(--tf-accent); color: var(--tf-accent); }
 .restore input { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--tf-line); border-radius: 7px; padding: 0 9px; background: var(--tf-bg-soft); }
 .syncmeta { font-size: 11px; color: var(--tf-muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .danger-link { border: 0; background: transparent; color: var(--tf-danger); font-size: 11.5px; padding: 4px 6px; }

@@ -17,6 +17,7 @@ export function createEmptyVocab(uuid?: string): VocabState {
     uuid: uuid && isVocabUuid(uuid) ? uuid : crypto.randomUUID(),
     items: [],
     deleted: {},
+    uuidHistory: [],
     updatedAt: Date.now(),
     sync: { lastSyncAt: 0, auto: true, intervalMinutes: 360 },
   };
@@ -28,6 +29,7 @@ function normalize(raw: Partial<VocabState> | undefined): VocabState {
     ...base,
     items: Array.isArray(raw?.items) ? raw.items : [],
     deleted: raw?.deleted && typeof raw.deleted === 'object' ? raw.deleted : {},
+    uuidHistory: Array.isArray(raw?.uuidHistory) ? raw.uuidHistory.filter(isVocabUuid).slice(0, 5) : [],
     updatedAt: raw?.updatedAt ?? base.updatedAt,
     sync: {
       lastSyncAt: raw?.sync?.lastSyncAt ?? 0,
@@ -224,9 +226,14 @@ export async function clearVocabLocal(): Promise<VocabState> {
 }
 
 export async function setVocabUuid(uuid: string): Promise<VocabState> {
-  if (!isVocabUuid(uuid)) throw new Error('UUID 格式不正确');
+  const next = uuid.trim().toLowerCase();
+  if (!isVocabUuid(next)) throw new Error('UUID 格式不正确');
   const state = await loadVocab();
-  state.uuid = uuid.trim().toLowerCase();
+  if (next === state.uuid) return state;
+  // Keep the ID we are leaving behind: the bucket on the server is untouched, and
+  // this list is the only way back to it once the user forgets the string.
+  state.uuidHistory = [state.uuid, ...(state.uuidHistory ?? []).filter((id) => id !== state.uuid)].slice(0, 5);
+  state.uuid = next;
   state.sync.lastSyncAt = 0;
   state.sync.lastError = undefined;
   await saveVocab(state);

@@ -73,6 +73,19 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
 
 .vocab-uuid { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
 .vocab-uuid code { flex:1; min-width:260px; font-size:11px; background:var(--tf-bg-soft); border:1px solid var(--tf-line); border-radius:8px; padding:8px 10px; color:var(--tf-muted); overflow:auto; }
+.vocab-uuid input.uuid-input {
+  flex:1; min-width:260px; height:34px; padding:0 10px;
+  border:1px solid var(--tf-line); border-radius:8px;
+  background:var(--tf-bg); color:var(--tf-ink);
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+}
+.vocab-uuid input.uuid-input:focus { outline:none; border-color:var(--tf-accent); box-shadow:0 0 0 3px var(--tf-accent-soft); }
+.vocab-uuid .btn-copied { border-color:var(--tf-accent); color:var(--tf-accent); }
+.uuid-history { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.uuid-chip { border:1px solid var(--tf-line); background:var(--tf-bg-soft); border-radius:999px;
+  padding:2px 9px; font-size:11px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--tf-muted); cursor:pointer; }
+.uuid-chip:hover:not(:disabled) { border-color:var(--tf-accent); color:var(--tf-accent); }
+.uuid-chip:disabled { opacity:.55; cursor:default; }
 .vocab-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:14px; }
 .vocab-actions .hint { margin:0; flex:1; min-width:180px; }
 .vocab-search { display:flex; align-items:center; gap:8px; margin-top:16px; }
