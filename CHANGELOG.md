@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.21.1
+
+- 通过 Chrome 应用商店审核，**已公开发布**（2026-12-07）。
+- 移除未使用的 `scripting` 权限：1.21.0 因此被拒（参考 ID Purple Potassium，违规日期 2026-12-03）。
+  注入全部走声明式 `content_scripts`，`chrome.scripting.*` 零调用，删掉不影响任何功能。
+- 权限现为 `storage, activeTab, contextMenus, alarms`（+ 可选 `management`），重装时只会请求这四项。
+- 顺带：审核期弹出过「发布将被推迟」的宽权限提示（`<all_urls>`）。整页翻译必须作用于任意页面，
+  这项保留，理由写进商店「测试说明/权限用途」。
+
 ## 1.21.0
 
 - 修复拖动把手穿模：卡片改为「固定顶部拖动栏 + 独立滚动 body」，把手不再覆盖原文/译文。
