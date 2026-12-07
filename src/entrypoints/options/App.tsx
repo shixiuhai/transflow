@@ -379,26 +379,40 @@ export default function App() {
   };
 
   return (
-    <div className={`wrap ${wizardStep !== null ? 'wizard-open' : ''}`} data-section={section}>
-      <div className="quickbar">
-        <button
-          className="quick primary"
-          onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('review.html') })}
-        >
-          复习{vocab && dueVocabItems(vocab.items).length ? ` · ${dueVocabItems(vocab.items).length}` : ''}
-        </button>
-        <button
-          className="quick"
-          onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('vocab.html') })}
-        >
-          单词本管理{vocab ? ` · ${vocab.items.length}` : ''}
-        </button>
-        <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>
-          {vocabBusy ? '同步中…' : '同步'}
-        </button>
-      </div>
+    <div className={`page ${wizardStep !== null ? 'wizard-open' : ''}`} data-section={section}>
+      <header className="pagehead">
+        <div className="wrap">
+          <div className="head">
+            <div className="head-text">
+              <div className="titlerow">
+                <span className="mark" aria-hidden="true">译</span>
+                <h1>译流设置</h1>
+              </div>
+              <p>密钥只保存在本机浏览器，不会上传到任何服务器。</p>
+            </div>
+            <div className="head-actions">
+              <button
+                className="quick primary"
+                onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('review.html') })}
+              >
+                复习{vocab && dueVocabItems(vocab.items).length ? ` · ${dueVocabItems(vocab.items).length}` : ''}
+              </button>
+              <button
+                className="quick"
+                onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('vocab.html') })}
+              >
+                单词本管理{vocab ? ` · ${vocab.items.length}` : ''}
+              </button>
+              <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>
+                {vocabBusy ? '同步中…' : '同步'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
 
       <nav className="sectionnav">
+        <div className="wrap navrow">
         {([
           ['provider', '翻译渠道'],
           ['reading', '阅读与划词'],
@@ -418,17 +432,10 @@ export default function App() {
             {label}
           </button>
         ))}
+        </div>
       </nav>
 
-      <div className="head">
-        <div>
-          <h1>译流设置</h1>
-          <p>密钥只保存在本机浏览器，不会上传到任何服务器。</p>
-        </div>
-        <div className="brand">
-          <span className="mark">译</span>
-        </div>
-      </div>
+      <div className="wrap content">
 
       {!wizardDone && wizardStep === null && (
         <div className="banner">
@@ -1012,6 +1019,7 @@ export default function App() {
           {toast.text}
         </div>
       )}
+      </div>
     </div>
   );
 }

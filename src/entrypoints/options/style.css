@@ -1,14 +1,34 @@
 body { background: var(--tf-bg-soft); min-height: 100vh; }
-.wrap { max-width: 860px; margin: 0 auto; padding: 40px 24px 64px; }
-.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+/* The column used to be a hard 860px: on a 1920 screen that is ~530px of dead
+   space per side. Fluid up to 1240px keeps the margins proportional, and the
+   inner grids (provider tiles, key fields) use the extra width rather than
+   stretching a single text line. */
+/* One measure, three bands (header / sticky tabs / content). Every band centres
+   the same column, so the title, the tabs and the cards share one left edge —
+   the old full-bleed trick on the tabs (`margin: 0 -24px`) pushed them 24px
+   outside the cards on a wide window and flush to the viewport edge below 860. */
+:root { --content-w: min(1240px, 100% - 64px); }
+.wrap { width: var(--content-w); margin-inline: auto; }
+.pagehead { padding-top: 28px; }
+.pagehead .wrap { padding-bottom: 18px; }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .head h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
 .head p { margin: 4px 0 0; font-size: 12px; color: var(--tf-muted); }
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-top: 2px; flex: none; }
 .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--tf-accent); color: #fff; display: grid; place-items: center; font-weight: 600; }
+.content { padding: 22px 0 56px; }
 .card { background: var(--tf-bg); border: 1px solid var(--tf-line); border-radius: 14px; padding: 22px; margin-bottom: 16px; }
 .card h2 { font-size: 14px; margin: 0 0 4px; }
 .card .desc { font-size: 12px; color: var(--tf-muted); margin: 0 0 18px; }
-.providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+.providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+@media (max-width: 900px) {
+  /* auto-fit gave three columns plus a lonely fourth row; two per row is even
+     at every width from 440 to 900. */
+  .providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 440px) {
+  .providers { grid-template-columns: 1fr; }
+}
 .provider { border: 1px solid var(--tf-line); border-radius: 12px; padding: 14px; cursor: pointer; background: var(--tf-bg); }
 .provider.sel { border-color: var(--tf-accent); box-shadow: 0 0 0 3px var(--tf-accent-soft); }
 .provider .name { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
@@ -105,49 +125,51 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
 .vocab-item { flex-wrap: wrap; }
 .vocab-item > div { min-width: 0; flex: 1 1 220px; }
 .vocab-item b, .vocab-item span { overflow-wrap: anywhere; }
-@media (max-width: 560px) {
-  .wrap { padding: 20px 14px 40px; }
-  .grid2 { grid-template-columns: 1fr; }
-  .card { padding: 16px; }
-  .vocab-uuid { align-items: flex-start; }
-  .vocab-uuid code { flex: 1 1 100%; min-width: 0; }
-  .vocab-actions .btn, .vocab-search .btn { flex: 1 1 auto; }
-}
-
-.vocab-restore { display: flex; gap: 8px; }
-.vocab-restore input { flex: 1 1 auto; min-width: 0; }
-.vocab-restore .btn { flex: 0 0 auto; white-space: nowrap; }
-
-.quickbar {
-  position: sticky; top: 0; z-index: 30; display: flex; gap: 6px; align-items: center;
-  margin: -6px 0 8px; padding: 8px 0;
-  background: linear-gradient(var(--tf-bg) 72%, color-mix(in srgb, var(--tf-bg) 0%, transparent));
-  backdrop-filter: blur(10px);
-}
-.quickbar .quick {
+/* Header actions: a row of quiet buttons on the right, the brand mark beside the
+   title. Declared outside any media query — these were accidentally nested in a
+   `max-width: 560px` block, so on a desktop the buttons rendered as plain text. */
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.quick {
   border: 1px solid var(--tf-line); background: var(--tf-bg); color: var(--tf-fg);
-  border-radius: 8px; padding: 7px 11px; font-size: 11.5px; white-space: nowrap;
+  border-radius: 9px; padding: 7px 12px; font-size: 12px; line-height: 1.2;
+  min-height: 34px; display: inline-flex; align-items: center;
+  white-space: nowrap; cursor: pointer;
 }
-.quickbar .quick:hover { background: var(--tf-bg-soft); }
-.quickbar .quick.primary { background: var(--tf-accent); border-color: var(--tf-accent); color: var(--tf-on-accent); }
-.quickbar .quick.primary:hover { background: var(--tf-accent-strong); }
-.quickbar .quick:disabled { opacity: .5; cursor: default; }
-@media (max-width: 420px) {
-  .quickbar { flex-wrap: wrap; }
+.quick:hover { background: var(--tf-bg-soft); border-color: var(--tf-line-strong, var(--tf-line)); }
+.quick.primary { background: var(--tf-accent); border-color: var(--tf-accent); color: var(--tf-on-accent); }
+.quick.primary:hover { background: var(--tf-accent-strong); }
+.quick:disabled { opacity: .5; cursor: default; }
+.titlerow { display: flex; align-items: center; gap: 10px; }
+.titlerow .mark { flex: none; }
+
+@media (max-width: 900px) {
+  .head { flex-direction: column; align-items: stretch; gap: 12px; }
+  .head-actions { justify-content: flex-start; }
 }
 
-.sectionnav { display: flex; gap: 2px; overflow-x: auto; margin: 4px 0 14px; border-bottom: 1px solid var(--tf-line); }
+@media (max-width: 560px) {
+  :root { --content-w: 100% - 28px; }
+  .pagehead { padding-top: 18px; }
+  .content { padding: 16px 0 36px; }
+}
+
+.sectionnav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--tf-bg-soft);
+  border-bottom: 1px solid var(--tf-line);
+}
+.navrow { display: flex; gap: 2px; overflow-x: auto; }
 .sectionnav button {
   border: 0; background: transparent; color: var(--tf-muted); font: inherit; font-size: 12px;
-  padding: 9px 11px 10px; border-bottom: 2px solid transparent; white-space: nowrap;
+  min-height: 38px; padding: 9px 11px 10px; border-bottom: 2px solid transparent; white-space: nowrap;
 }
 .sectionnav button:hover { color: var(--tf-ink); }
 .sectionnav button.on { color: var(--tf-accent); border-bottom-color: var(--tf-accent); font-weight: 650; }
-.wrap[data-section="provider"] .card[data-section]:not([data-section="provider"]),
-.wrap[data-section="reading"] .card[data-section]:not([data-section="reading"]),
-.wrap[data-section="vocab"] .card[data-section]:not([data-section="vocab"]),
-.wrap[data-section="usage"] .card[data-section]:not([data-section="usage"]),
-.wrap[data-section="about"] .card[data-section]:not([data-section="about"]) { display: none; }
+.page[data-section="provider"] .card[data-section]:not([data-section="provider"]),
+.page[data-section="reading"] .card[data-section]:not([data-section="reading"]),
+.page[data-section="vocab"] .card[data-section]:not([data-section="vocab"]),
+.page[data-section="usage"] .card[data-section]:not([data-section="usage"]),
+.page[data-section="about"] .card[data-section]:not([data-section="about"]) { display: none; }
 
 .vocab-summary { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin: 4px 0 14px; font-size:12px; color:var(--tf-muted); }
 .vocab-summary b { color:var(--tf-ink); font-size:15px; }
