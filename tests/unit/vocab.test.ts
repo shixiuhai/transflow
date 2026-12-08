@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyVocab, exportVocabCsv, isVocabUuid, normalizeTerm } from '../../src/core/vocab/store';
+import { createEmptyVocab, exportVocabCsv, isVocabUuid, normalizeTerm, normalizeUuidInput } from '../../src/core/vocab/store';
 import { mergeVocab } from '../../src/core/vocab/sync';
 import type { VocabItem, VocabRemote } from '../../src/core/vocab/types';
 
@@ -14,12 +14,18 @@ const item = (id: string, translation: string, updatedAt: number): VocabItem => 
 });
 
 describe('vocab', () => {
-  it('accepts only v4 UUIDs as the sync id', () => {
+  it('accepts v4 only, because the sync endpoint rejects anything else', () => {
     expect(isVocabUuid('550e8400-e29b-41d4-a716-446655440000')).toBe(true);
-    // v1 (version nibble 1) and a 4-part string are not valid ids for the sync bucket
-    expect(isVocabUuid('550e8400-e29b-11d4-a716-446655440000')).toBe(false);
+    // v7 is rejected by the server with "X-Transflow-Id 必须是 UUID v4"
+    expect(isVocabUuid('019a8f3c-7d2e-7c1b-9f4a-1234567890ab')).toBe(false);
     expect(isVocabUuid('my-words')).toBe(false);
     expect(isVocabUuid('')).toBe(false);
+  });
+
+  it('normalizes what people actually paste', () => {
+    expect(normalizeUuidInput('  {550E8400-E29B-41D4-A716-446655440000} ')).toBe('550e8400-e29b-41d4-a716-446655440000');
+    expect(normalizeUuidInput('urn:uuid:550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
+    expect(normalizeUuidInput('550e8400e29b41d4a716446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
   });
 
   it('a fresh state starts with no uuid history', () => {

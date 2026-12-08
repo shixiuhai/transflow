@@ -101,6 +101,8 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
 }
 .vocab-uuid input.uuid-input:focus { outline:none; border-color:var(--tf-accent); box-shadow:0 0 0 3px var(--tf-accent-soft); }
 .vocab-uuid .btn-copied { border-color:var(--tf-accent); color:var(--tf-accent); }
+.vocab-uuid input.uuid-input.invalid { border-color: var(--tf-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tf-danger) 18%, transparent); }
+.uuid-error { margin: 2px 0 6px; font-size: 11.5px; color: var(--tf-danger); }
 .uuid-history { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .uuid-chip { border:1px solid var(--tf-line); background:var(--tf-bg-soft); border-radius:999px;
   padding:2px 9px; font-size:11px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--tf-muted); cursor:pointer; }

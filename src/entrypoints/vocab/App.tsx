@@ -11,6 +11,7 @@ import {
   updateVocabItem,
   deleteVocabItems,
   dueVocabItems,
+  normalizeUuidInput,
 } from '../../core/vocab/store';
 import type { VocabItem, VocabState } from '../../core/vocab/types';
 import { DEFAULT_SYNC_URL } from '../../core/vocab/sync';
@@ -186,19 +187,34 @@ export default function App() {
     }
   };
 
+  /**
+   * Switching the id and pulling that bucket are two steps, and the first one is
+   * already permanent by the time the second can fail. Reporting both as
+   * "恢复失败" made a successful switch look like a lost edit — the id had
+   * changed, the toast said it had not.
+   */
   const restore = async () => {
-    if (!isVocabUuid(restoreUuid)) { notify('UUID 格式不正确'); return; }
+    const next = normalizeUuidInput(restoreUuid);
+    if (!isVocabUuid(next)) { notify('需要 v4 UUID（同步服务只接受 v4）'); return; }
     setBusy(true);
+    let switched = false;
     try {
-      await setVocabUuid(restoreUuid);
+      await setVocabUuid(next);
+      switched = true;
+      await refresh();
       const response = (await chrome.runtime.sendMessage({ type: 'vocab-sync-now' })) as {
         ok: boolean; data?: { items: number }; error?: { message: string };
       };
-      if (!response.ok) throw new Error(response.error?.message ?? '恢复失败');
+      if (!response.ok) throw new Error(response.error?.message ?? '同步失败');
       await refresh();
-      notify(`已恢复并合并 · ${response.data?.items ?? 0} 条`);
+      setRestoreUuid('');
+      notify(`已切换到该 UUID 并合并 · ${response.data?.items ?? 0} 条`);
     } catch (error) {
-      notify(`恢复失败：${(error as Error).message}`);
+      if (switched) {
+        notify(`UUID 已切换并保存在本机；云端同步失败：${(error as Error).message}`, 'err');
+      } else {
+        notify(`切换失败：${(error as Error).message}`, 'err');
+      }
     } finally {
       setBusy(false);
     }
@@ -287,7 +303,7 @@ export default function App() {
         <section className="syncbox">
           <div className="uuid"><code>{state.uuid}</code><button className={uuidCopied ? 'copied' : ''} aria-live="polite" onClick={async () => { const ok = await copyText(state.uuid); if (ok) { setUuidCopied(true); window.setTimeout(() => setUuidCopied(false), 1600); } notify(ok ? 'UUID 已复制' : '复制失败，请手动选中', ok ? 'ok' : 'err'); }}>{uuidCopied ? '已复制 ✓' : '复制 UUID'}</button></div>
           <div className="restore">
-            <input value={restoreUuid} onChange={(e) => setRestoreUuid(e.target.value)} placeholder="输入旧 UUID 恢复/合并" />
+            <input value={restoreUuid} onChange={(e) => setRestoreUuid(e.target.value)} placeholder="切到另一个 UUID（会合并该 ID 的云端词条）" />
             <button onClick={() => void restore()} disabled={busy}>恢复</button>
           </div>
           <div className="syncmeta">

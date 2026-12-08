@@ -13,6 +13,7 @@ import {
   dueVocabItems,
   isVocabUuid,
   loadVocab,
+  normalizeUuidInput,
   saveVocab,
   setVocabUuid,
 } from '../../core/vocab/store';
@@ -119,6 +120,7 @@ export default function App() {
   const [editingUuid, setEditingUuid] = useState(false);
   const [uuidDraft, setUuidDraft] = useState('');
   const [uuidCopied, setUuidCopied] = useState(false);
+  const [uuidError, setUuidError] = useState('');
   const [glossaryText, setGlossaryText] = useState('');
   const [usage, setUsage] = useState<{ total: number; byProvider: Record<string, number> } | null>(null);
   const [billing, setBilling] = useState<BillingResult | null>(null);
@@ -236,11 +238,14 @@ export default function App() {
 
   const saveUuid = async () => {
     if (!vocab) return;
-    const next = uuidDraft.trim().toLowerCase();
+    const next = normalizeUuidInput(uuidDraft);
     if (!isVocabUuid(next)) {
-      notify('UUID 格式不对：需要 v4，形如 550e8400-e29b-41d4-a716-446655440000', 'err');
+      const message = '需要 v4 UUID（同步服务只接受 v4）：550e8400-e29b-41d4-a716-446655440000。';
+      setUuidError(message);
+      notify(message, 'err');
       return;
     }
+    setUuidError('');
     if (next === vocab.uuid) {
       setEditingUuid(false);
       notify('UUID 未变化');
@@ -864,22 +869,36 @@ export default function App() {
           {editingUuid ? (
             <>
               <input
-                className="uuid-input"
+                className={`uuid-input${uuidError ? ' invalid' : ''}`}
                 value={uuidDraft}
-                onChange={(event) => setUuidDraft(event.target.value)}
+                aria-invalid={uuidError ? true : undefined}
+                aria-describedby={uuidError ? 'uuid-error' : undefined}
+                onChange={(event) => {
+                  setUuidDraft(event.target.value);
+                  if (uuidError) setUuidError('');
+                }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') void saveUuid();
-                  if (event.key === 'Escape') setEditingUuid(false);
+                  if (event.key === 'Escape') { setEditingUuid(false); setUuidError(''); }
                 }}
                 placeholder="550e8400-e29b-41d4-a716-446655440000"
                 aria-label="同步 UUID"
                 spellCheck={false}
                 autoComplete="off"
               />
+              <button
+                className="btn"
+                onClick={() => {
+                  setUuidDraft(crypto.randomUUID());
+                  setUuidError('');
+                }}
+              >
+                生成一个
+              </button>
               <button className="btn primary" disabled={vocabBusy} onClick={() => void saveUuid()}>
                 保存
               </button>
-              <button className="btn" onClick={() => setEditingUuid(false)}>
+              <button className="btn" onClick={() => { setEditingUuid(false); setUuidError(''); }}>
                 取消
               </button>
             </>
@@ -913,10 +932,16 @@ export default function App() {
             </>
           )}
         </div>
+        {editingUuid && uuidError && (
+          <p className="uuid-error" id="uuid-error" role="alert">
+            {uuidError}
+          </p>
+        )}
         {editingUuid && (
           <p className="desc" style={{ fontSize: 11.5, marginTop: -6 }}>
-            必须是 v4 UUID。保存后本机词条会合并到新 ID；旧 ID 的云端数据保留在「最近使用」里，可切回。
-            换设备时把另一台机器上的 UUID 填进来即可接上。
+            必须是 v4 UUID——同步服务只接受 v4（换用 v7 会被服务端拒绝）。粘贴时可带花括号或省略短横线，
+            会自动规范化；没有现成的就点「生成一个」。保存后本机词条会合并到新 ID，旧 ID 的云端数据保留在
+            「最近使用」里，可切回。
           </p>
         )}
         {!editingUuid && (vocab?.uuidHistory?.length ?? 0) > 0 && (

@@ -7,8 +7,25 @@ export function normalizeTerm(term: string): string {
   return term.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+/**
+ * v4 only — and that is the server's rule, not a preference: the sync endpoint
+ * answers a v7 with `X-Transflow-Id 必须是 UUID v4`. Accepting anything looser
+ * here means the id changes locally and then every sync fails, which reads to a
+ * user as "the save didn't work". `normalizeUuidInput` still lets people paste
+ * braces, `urn:uuid:` or an undashed 32-hex id.
+ */
 export function isVocabUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.trim());
+}
+
+/** Accepts what people actually paste: braces, `urn:uuid:`, spaces, no dashes. */
+export function normalizeUuidInput(value: string): string {
+  let v = value.trim().toLowerCase().replace(/^urn:uuid:/, '');
+  v = v.replace(/[{}\s]/g, '');
+  if (/^[0-9a-f]{32}$/.test(v)) {
+    v = `${v.slice(0, 8)}-${v.slice(8, 12)}-${v.slice(12, 16)}-${v.slice(16, 20)}-${v.slice(20)}`;
+  }
+  return v;
 }
 
 export function createEmptyVocab(uuid?: string): VocabState {
