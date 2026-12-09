@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.24.1
+
+- 清理设置页里过长的快捷键说明：只保留「选中文本按 t；整页按 Alt + T」。
+- 移除 IME、旧版 ID、Ctrl+T 解释等低价值小字，减少 AI 味。
+- 当前规则文案简化为 Alt+T toggle。
+
+
 ## 1.24.0
 
 ### Localization

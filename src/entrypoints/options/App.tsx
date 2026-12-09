@@ -720,13 +720,11 @@ export default function App() {
           <div className="field" style={{ marginTop: 0 }}>
             <label>当前规则</label>
             <div className="hint" style={{ marginTop: 8 }}>
-              有选中文本：只翻译选区；无选中文本：按整页快捷键翻译，再按一次取消/还原。
+              有选中文本：只翻译选区；无选中文本：按 <b>Alt + T</b> 翻译，再按一次取消/还原。
             </div>
           </div>
         </div>
-        <div className="hint">
-          默认整页快捷键是 <b>Alt + T</b>；<b>Ctrl + T 是 Chrome 新建标签页，网页无法接收</b>，所以不默认占用。选中文本仍是单个字母 <b>t</b>，两者互不误触。输入法处于中文组合状态时可能不触发，可先用 Alt+t。若同时看到 1.1.x 旧版，请在 chrome://extensions 移除旧版（ID 以 dnag 开头）。
-        </div>
+        <div className="hint">选中文本按 <b>t</b>；整页按 <b>Alt + T</b>。</div>
         <div className="actions">
           <button className="btn primary" onClick={() => void save()} disabled={busy}>保存划词设置</button>
           {status && <span className={`status ${status.kind}`}>{status.text}</span>}
