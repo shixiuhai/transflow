@@ -36,7 +36,7 @@ button { cursor: pointer; }
 .search { flex: 1 1 240px; min-width: 0; height: 36px; border: 1px solid var(--tf-line); border-radius: 8px; padding: 0 11px; background: var(--tf-bg-soft); }
 .search:focus { outline: 2px solid color-mix(in srgb, var(--tf-accent) 22%, transparent); border-color: var(--tf-accent); }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; }
-.chips button { border: 1px solid transparent; background: var(--tf-bg-soft); color: var(--tf-muted); border-radius: 999px; padding: 6px 11px; font-size: 11.5px; }
+.chips button { min-height: 30px; border: 1px solid transparent; background: var(--tf-bg-soft); color: var(--tf-muted); border-radius: 999px; padding: 6px 11px; font-size: 11.5px; }
 .chips button.on { background: var(--tf-accent); color: var(--tf-on-accent); }
 .toolbar select { height: 34px; border: 1px solid var(--tf-line); border-radius: 8px; padding: 0 8px; background: var(--tf-bg-soft); font-size: 12px; color: var(--tf-ink); }
 .tools { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -112,3 +112,10 @@ button { cursor: pointer; }
 .toolbar .tf-select-trigger { height: 34px; border-radius: 8px; background: var(--tf-bg-soft); font-size: 12px; }
 
 @media (max-width: 620px) { .row-actions { max-width: 180px; } }
+
+@media (max-width: 620px) {
+  .topbar { gap: 8px; }
+  .topbar .ghost { width: 30px; padding: 6px; font-size: 0; white-space: nowrap; }
+  .topbar .ghost::before { content: '←'; font-size: 14px; }
+  .topbar .primary, .topbar .secondary { white-space: nowrap; font-size: 11.5px; padding: 8px 10px; }
+}

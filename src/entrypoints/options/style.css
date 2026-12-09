@@ -160,7 +160,8 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
   background: var(--tf-bg-soft);
   border-bottom: 1px solid var(--tf-line);
 }
-.navrow { display: flex; gap: 2px; overflow-x: auto; }
+.navrow { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.navrow::-webkit-scrollbar { display: none; }
 .sectionnav button {
   border: 0; background: transparent; color: var(--tf-muted); font: inherit; font-size: 12px;
   min-height: 38px; padding: 9px 11px 10px; border-bottom: 2px solid transparent; white-space: nowrap;

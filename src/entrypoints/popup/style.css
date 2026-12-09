@@ -14,7 +14,7 @@ body { width: 360px; }
 .status.warn { color: var(--tf-warn); }
 .langrow { display: flex; align-items: center; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--tf-line); margin-bottom: 12px; }
 .langrow select { border: 0; background: transparent; font-size: 12.5px; padding: 4px 2px; max-width: 132px; }
-.swap { border: 0; background: none; color: var(--tf-faint); margin: 0 auto; padding: 4px; border-radius: 6px; display: grid; place-items: center; }
+.swap { width: 30px; height: 30px; border: 0; background: none; color: var(--tf-faint); margin: 0 auto; padding: 0; border-radius: 7px; display: grid; place-items: center; flex: none; }
 .swap:hover { background: var(--tf-bg-soft); color: var(--tf-accent); }
 .editor { position: relative; }
 .editor textarea {

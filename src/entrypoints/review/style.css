@@ -80,3 +80,8 @@ kbd { font-family: inherit; font-size: 9.5px; border: 1px solid var(--tf-line); 
   .grades { grid-template-columns: repeat(2, 1fr); }
   .stage-tools span { margin-left: 0; flex: 1 1 100%; }
 }
+
+@media (max-width: 620px) {
+  .review-head .ghost { width: 30px; padding: 6px; font-size: 0; }
+  .review-head .ghost::before { content: '←'; font-size: 14px; }
+}
