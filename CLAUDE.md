@@ -8,7 +8,7 @@
 - 当前版本 **v1.21.0**：划词默认小写 `t`（单键/组合键可配），译文以**悬浮气泡**出现在选区右侧/下方/上方，带箭头；旧 `alt+s` 强制迁移，IME `Process` 用 `code` 兜底。
 - 扩展 ID 已固定为 `hpdlgjmoidbdidccpkhjpbgkepgonlja`（manifest.key）；私钥 `~/.secrets/transflow-extension.pem`（600），`pnpm pack:crx` 打包。旧路径 ID `dnag...` 需一次性移除重装；设置页「版本检查」可选 management 权限一键移除旧版。
 - 气泡需 `window` 捕获 + MAIN world 桥（keybridge.content.ts）；宿主挂到 body 并每 500ms 检查重挂，防止被站点 hydration 删除。
-- **已发布 GitHub**：<https://github.com/shixiuhai/transflow>（public），v1.25.1 Release 附可安装 zip。
+- **已发布 GitHub**：<https://github.com/shixiuhai/transflow>（public），v1.25.2 Release 附可安装 zip。
 - **Chrome Web Store**：开发者控制台已登录（publisher `ecf36940-fdff-4bb9-a5d8-8a19fbda432c`）。
   - 2026-11-25：两步验证已开启；zip 上传成功，创建草稿 item `fjbdpcmhkfilgbnlpnfbcpbplpbekooj`。
   - 已填：说明（318 字）、首页/支持 URL、隐私权规范（单一用途 + storage/activeTab/scripting/contextMenus/主机权限理由 + 隐私政策 URL + 4 个确认勾选）。
@@ -76,7 +76,7 @@ pnpm volc:e2e      # 扩展端到端（真实火山）
 
 ## 发布状态与下一步
 
-- **GitHub**：已发布 <https://github.com/shixiuhai/transflow>；Release <https://github.com/shixiuhai/transflow/releases/tag/v1.25.1>；默认分支 main，commit 邮箱 `shixiuhai@shixiuhai.serv00.net`。
+- **GitHub**：已发布 <https://github.com/shixiuhai/transflow>；Release <https://github.com/shixiuhai/transflow/releases/tag/v1.25.2>；默认分支 main，commit 邮箱 `shixiuhai@shixiuhai.serv00.net`。
 - **Chrome Web Store**：需开发者账号（一次性 $5）、隐私政策 URL、≥1 张 1280×800 或 640×400 截图、权限用途说明；`<all_urls>` 会被重点审核。材料清单见 `docs/STORE.md`。
 - 可直接安装：加载 `.output/chrome-mv3`；分发用 GitHub Release 的 `transflow-<version>-chrome.zip`。
 

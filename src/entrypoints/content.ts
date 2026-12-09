@@ -429,6 +429,14 @@ export default defineContentScript({
 
 
     const uiReady = loadUiLang();
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes['tf:uiLang']) return;
+      void loadUiLang().then(() => {
+        if (card) localizeDom(card);
+        if (ambient) localizeDom(ambient);
+        if (wordPanelEl) localizeDom(wordPanelEl);
+      });
+    });
 
     // ---------- selection bubble ----------
 
@@ -921,13 +929,14 @@ export default defineContentScript({
       ambient = document.createElement('div');
       ambient.className = 'ambient';
       ambient.innerHTML = `
-        <span class="amb-mark">译流</span>
+        <span class="amb-mark"></span>
         <span class="amb-text"></span>
         <span class="amb-bar"><i></i></span>
         <span class="amb-pct"></span>
         <span class="amb-spacer"></span>
         <button class="amb-btn"></button>
       `;
+      (ambient.querySelector('.amb-mark') as HTMLElement).textContent = translateUi('译流');
       layer.appendChild(ambient);
       return ambient;
     };

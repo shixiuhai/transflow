@@ -47,3 +47,23 @@
 - `file://` smoke 37/37; 3 local-HTTP provider checks require `TF_SMOKE_HTTP=1`.
 - Real Chrome screenshots: `docs/screenshots-1.24/` and `docs/visual-audit/`.
 - Final visual screenshots for this pass: `docs/screenshots-1.25/`.
+
+## 6. Full-browser verification (2026-12-10)
+
+Earlier screenshots were extension-page crops. This pass re-captured the real Chrome window (tab bar + address bar) under Xvfb/metacity:
+
+- `docs/screenshots-browser/popup-1440.png` — action popup anchored over a page.
+- `settings-1440.png` / `settings-500.png` — settings as a real browser tab, desktop and narrow.
+- `review-1440.png`, `vocab-1440.png` — real browser tabs.
+- `bubble-1440.png` — selection bubble over page content.
+- `page-1440.png` — full-page translation with ambient bar.
+
+### Multilingual wordbook check
+
+Added and displayed, in English UI:
+
+- `韧性` → `resilience`, `zh → en`
+- `人工智能` → `artificial intelligence`, `zh → en`
+- `serendipity` → `意外发现美好事物的能力`, `en → zh`
+
+The Chinese terms are user content and are not translated by the UI dictionary; direction labels and review cards preserve `zh → en`.
