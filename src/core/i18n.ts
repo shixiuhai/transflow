@@ -250,6 +250,7 @@ const EN: Record<string, string> = {
   '停止朗读': 'Stop reading',
   '朗读': 'Read aloud',
   '显示译文': 'Show translation',
+  '点击显示译文': 'Click to show translation',
   '整页翻译中…': 'Translating page…',
   '页面已翻译': 'Page translated',
   '已还原': 'Restored',

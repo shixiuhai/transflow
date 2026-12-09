@@ -29,7 +29,7 @@ const CSS = `
 .tf-mode-mask .${BLOCK_CLASS} {
   filter: blur(4px);
   transition: filter 120ms ease;
-  cursor: default;
+  cursor: pointer;
 }
 .tf-mode-mask .${BLOCK_CLASS}:hover,
 .tf-mode-mask .${BLOCK_CLASS}:focus,
@@ -113,6 +113,7 @@ export function renderBlock(block: PageBlock, translation: string, mode: PageMod
     node.tabIndex = 0;
     node.setAttribute('role', 'button');
     node.setAttribute('aria-label', translateUi('显示译文'));
+    node.title = translateUi('点击显示译文');
     node.addEventListener('click', () => node.classList.toggle('is-revealed'));
     node.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
