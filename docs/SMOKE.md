@@ -6,7 +6,7 @@
 
 ## 自动化覆盖（40 项）
 
-`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；当前 40 项全绿。
+`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；最近一次完整通过为 40/40；2026-12-09 远端 Chrome 的本地 HTTP 服务异常，冒烟无法加载 fixture，待环境恢复后重跑。
 
 | # | 检查 | 断言 |
 |---|---|---|
