@@ -243,6 +243,14 @@ const STYLE = `
   }
   .ambient.compact .amb-mark, .ambient.compact .amb-bar, .ambient.compact .amb-pct, .ambient.compact .amb-spacer { display: none; }
   .ambient.compact .amb-text { max-width: 220px; }
+  @media (max-width: 560px) {
+    .ambient { gap: 6px; padding: 0 8px; }
+    .ambient .amb-mark { display: none; }
+    .ambient .amb-text { flex: 1; min-width: 0; }
+    .ambient .amb-bar { width: 38px; }
+    .ambient .amb-pct { display: none; }
+    .ambient .amb-btn { flex: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .ambient, .card, .trigger, .toast { transition: none; }
   }
