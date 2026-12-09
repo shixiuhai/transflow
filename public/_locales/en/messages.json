@@ -1,0 +1,26 @@
+{
+  "appName": {
+    "message": "TransFlow"
+  },
+  "appDesc": {
+    "message": "Fast, open-source bilingual web translation: full-page, selection, and input translation."
+  },
+  "menuSelection": {
+    "message": "Translate selection"
+  },
+  "menuPage": {
+    "message": "Translate / restore page"
+  },
+  "menuRestore": {
+    "message": "Restore original"
+  },
+  "commandSelection": {
+    "message": "Translate selected text"
+  },
+  "commandPage": {
+    "message": "Translate / restore page"
+  },
+  "commandInput": {
+    "message": "Translate input"
+  }
+}

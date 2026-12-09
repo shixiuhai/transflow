@@ -13,8 +13,13 @@ const check = (name, ok, detail = '') => {
 };
 
 const browser = await puppeteer.connect({ browserURL: DEBUG, defaultViewport: null });
-const page = (await browser.pages()).find((p) => p.url().includes('8125/article.html'));
-if (!page) throw new Error('test page missing');
+let page = null;
+for (let attempt = 0; attempt < 30; attempt++) {
+  page = (await browser.pages()).find((p) => p.url().includes('8125/article.html')) ?? null;
+  if (page) break;
+  await sleep(250);
+}
+if (!page) throw new Error(`test page missing; pages=${JSON.stringify((await browser.pages()).map((p) => p.url()))}`);
 
 let extensionId = '';
 

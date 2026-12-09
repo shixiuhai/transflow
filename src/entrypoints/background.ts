@@ -80,9 +80,9 @@ async function translateOnce(
 export default defineBackground(() => {
   chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.removeAll(() => {
-      chrome.contextMenus.create({ id: 'tf-selection', title: '翻译选中文本', contexts: ['selection'] });
-      chrome.contextMenus.create({ id: 'tf-page', title: '翻译/还原整页', contexts: ['page'] });
-      chrome.contextMenus.create({ id: 'tf-restore', title: '还原原文', contexts: ['page'] });
+      chrome.contextMenus.create({ id: 'tf-selection', title: chrome.i18n.getMessage('menuSelection') || '翻译选中文本', contexts: ['selection'] });
+      chrome.contextMenus.create({ id: 'tf-page', title: chrome.i18n.getMessage('menuPage') || '翻译/还原整页', contexts: ['page'] });
+      chrome.contextMenus.create({ id: 'tf-restore', title: chrome.i18n.getMessage('menuRestore') || '还原原文', contexts: ['page'] });
     });
     void ensureVocabAlarm();
   });

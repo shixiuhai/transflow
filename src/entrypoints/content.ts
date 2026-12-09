@@ -13,6 +13,7 @@ import { clearBlocks, countBlocks, ensureStyles, renderBlock } from '../core/ren
 import { extractWords, wordPage, wordPageCount, WORD_PAGE_SIZE, type WordToken } from '../core/words';
 import { getWordCache, putWordCache } from '../core/words/cache';
 import { copyText } from '../core/clipboard';
+import { loadUiLang, localizeDom, translateUi } from '../core/i18n';
 
 const HOST_ID = 'transflow-root';
 const BATCH = { maxItems: 12, maxChars: 4000 };
@@ -391,7 +392,7 @@ export default defineContentScript({
         el.className = 'toast';
         layer.appendChild(el);
       }
-      el.textContent = message;
+      el.textContent = translateUi(message);
       requestAnimationFrame(() => el?.classList.add('show'));
       if (toastTimer) window.clearTimeout(toastTimer);
       toastTimer = window.setTimeout(() => el?.classList.remove('show'), 2600);
@@ -418,6 +419,8 @@ export default defineContentScript({
     ): Promise<RuntimeResponse<TranslateSuccess>> =>
       (await chrome.runtime.sendMessage({ type: 'translate', segments, from, to })) as RuntimeResponse<TranslateSuccess>;
 
+
+    const uiReady = loadUiLang();
 
     // ---------- selection bubble ----------
 
@@ -537,6 +540,7 @@ export default defineContentScript({
         <div class="words-list">${rows || '<div class="words-empty">没有可拆分的单词</div>'}</div>
         ${error}
       `;
+      void uiReady.then(() => { if (wordPanelEl) localizeDom(wordPanelEl); });
     };
 
     const loadWordPage = async (page: number) => {
@@ -853,6 +857,7 @@ export default defineContentScript({
           }
         }
 
+        void uiReady.then(() => { if (card) localizeDom(card); });
         card.querySelector('[data-act="speak-source"]')?.addEventListener('click', () => {
           speakBubble(text, sourceLang, 'source');
         });
@@ -923,11 +928,11 @@ export default defineContentScript({
       const el = ensureAmbient();
       el.classList.remove('compact');
       el.classList.toggle('dark', document.documentElement.classList.contains('tf-dark'));
-      (el.querySelector('.amb-text') as HTMLElement).textContent = text;
+      (el.querySelector('.amb-text') as HTMLElement).textContent = translateUi(text);
       (el.querySelector('.amb-pct') as HTMLElement).textContent = `${Math.round(percent)}%`;
       (el.querySelector('.amb-bar i') as HTMLElement).style.width = `${Math.max(0, Math.min(100, percent))}%`;
       const button = el.querySelector('.amb-btn') as HTMLButtonElement;
-      button.textContent = actionLabel;
+      button.textContent = translateUi(actionLabel);
       button.onclick = action;
       requestAnimationFrame(() => el.classList.add('show'));
     };

@@ -20,9 +20,10 @@ pnpm exec wxt build >/dev/null
 
 python3 -m http.server "$HTTP_PORT" --bind 127.0.0.1 --directory tests/fixtures >/tmp/tf-smoke-http.log 2>&1 &
 SERVER_PID=$!
+sleep 1
 node scripts/mock-ai.mjs >/tmp/tf-smoke-ai.log 2>&1 &
 AI_PID=$!
-"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu \
+"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
   --disable-extensions-except="$ROOT/.output/chrome-mv3" \
   --load-extension="$ROOT/.output/chrome-mv3" \
   --remote-debugging-port="$CDP_PORT" --user-data-dir="$PROFILE" \

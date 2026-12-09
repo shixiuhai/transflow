@@ -1,5 +1,6 @@
 import type { PageBlock } from '../segment/collector';
 import type { PageMode } from '../settings/schema';
+import { translateUi } from '../i18n';
 
 const STYLE_ID = 'tf-style';
 const BLOCK_CLASS = 'tf-block';
@@ -31,13 +32,14 @@ const CSS = `
   cursor: default;
 }
 .tf-mode-mask .${BLOCK_CLASS}:hover,
-.tf-mode-mask .${BLOCK_CLASS}:focus {
+.tf-mode-mask .${BLOCK_CLASS}:focus,
+.tf-mode-mask .${BLOCK_CLASS}.is-revealed {
   filter: none;
 }
-h1 + .${BLOCK_CLASS} { font-size: 0.52em; font-weight: 600; }
-h2 + .${BLOCK_CLASS} { font-size: 0.66em; font-weight: 600; }
-h3 + .${BLOCK_CLASS} { font-size: 0.82em; }
-h4 + .${BLOCK_CLASS}, h5 + .${BLOCK_CLASS}, h6 + .${BLOCK_CLASS} { font-size: 0.9em; }
+h1 + .${BLOCK_CLASS} { font-size: 1.6rem; line-height: 1.4; font-weight: 600; }
+h2 + .${BLOCK_CLASS} { font-size: 1.25rem; line-height: 1.5; font-weight: 600; }
+h3 + .${BLOCK_CLASS} { font-size: 1.05rem; line-height: 1.55; }
+h4 + .${BLOCK_CLASS}, h5 + .${BLOCK_CLASS}, h6 + .${BLOCK_CLASS} { font-size: 0.92rem; }
 .tf-inline {
   display: inline;
   margin: 0 3px;
@@ -81,7 +83,10 @@ function removeSiblingBlock(el: HTMLElement): void {
 export function renderBlock(block: PageBlock, translation: string, mode: PageMode): void {
   const { el } = block;
   if (mode === 'replace') {
-    if (el.dataset.tfOriginal === undefined) el.dataset.tfOriginal = el.textContent ?? '';
+    if (el.dataset.tfOriginalHtml === undefined) {
+      el.dataset.tfOriginalHtml = el.innerHTML;
+      el.dataset.tfOriginal = el.textContent ?? '';
+    }
     el.textContent = translation;
     el.dataset.tfTranslated = '1';
     return;
@@ -99,10 +104,22 @@ export function renderBlock(block: PageBlock, translation: string, mode: PageMod
     node.style.setProperty('--tf-card-bg', block.palette.card);
   }
 
-  if (el.tagName === 'TD' || el.tagName === 'TH') {
+  if (el.tagName === 'TD' || el.tagName === 'TH' || el.tagName === 'LI') {
     el.appendChild(node);
   } else {
     el.insertAdjacentElement('afterend', node);
+  }
+  if (mode === 'mask') {
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', translateUi('显示译文'));
+    node.addEventListener('click', () => node.classList.toggle('is-revealed'));
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        node.classList.toggle('is-revealed');
+      }
+    });
   }
   el.dataset.tfTranslated = '1';
 }
@@ -113,9 +130,10 @@ export function clearBlocks(doc: Document = document): number {
 
   let restored = 0;
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>('[data-tf-original]'))) {
-    el.textContent = el.dataset.tfOriginal ?? '';
+    el.innerHTML = el.dataset.tfOriginalHtml ?? el.dataset.tfOriginal ?? '';
     restored += 1;
     delete el.dataset.tfOriginal;
+    delete el.dataset.tfOriginalHtml;
     delete el.dataset.tfTranslated;
   }
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>('[data-tf-translated="1"]'))) {

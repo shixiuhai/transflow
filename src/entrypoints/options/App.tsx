@@ -19,6 +19,7 @@ import {
 } from '../../core/vocab/store';
 import type { VocabState } from '../../core/vocab/types';
 import type { PageMode } from '../../core/settings/schema';
+import { currentUiLang, loadUiLang, saveUiLang, type UiLang } from '../../core/i18n';
 
 const send = <T,>(message: RuntimeMessage) =>
   chrome.runtime.sendMessage(message) as Promise<RuntimeResponse<T>>;
@@ -109,6 +110,7 @@ export default function App() {
   const [selectionTrigger, setSelectionTrigger] = useState<'button' | 'shortcut' | 'both'>('both');
   const [selectionKeys, setSelectionKeys] = useState('t');
   const [bubbleStyle, setBubbleStyle] = useState<'auto' | 'paper' | 'glass' | 'contrast'>('paper');
+  const [uiLang, setUiLang] = useState<UiLang>('auto');
   const [pageToggle, setPageToggle] = useState(true);
   const [pageToggleKeys, setPageToggleKeys] = useState('alt+t');
   const [section, setSection] = useState<Section>('provider');
@@ -138,6 +140,7 @@ export default function App() {
 
   useEffect(() => {
     void (async () => {
+      setUiLang(await loadUiLang());
       const response = await send<Settings>({ type: 'get-settings' });
       if (response.ok) {
         setSettings(response.data);
@@ -160,6 +163,7 @@ export default function App() {
       const isDone = Boolean(done['tf:wizardDone']);
       setWizardDone(isDone);
       if (!isDone) setWizardStep(0);
+      if (!isDone) setWizardStep(0);
     })();
   }, []);
 
@@ -167,8 +171,15 @@ export default function App() {
   const config = configs[active] ?? {};
 
   const update = (key: keyof ProviderConfig, value: string) => {
+    setStatus(null);
     setConfigs((prev) => ({ ...prev, [active]: { ...prev[active], [key]: value } }));
   };
+
+  const providerReady =
+    active === 'mock' ||
+    (active === 'volc' && Boolean(config.accessKey?.trim() && config.secretKey?.trim())) ||
+    (active === 'baidu' && Boolean(config.appId?.trim() && config.apiKey?.trim())) ||
+    (active === 'openai' && Boolean(config.baseUrl?.trim() && config.apiKey?.trim() && config.model?.trim()));
 
   const finishWizard = async () => {
     setBusy(true);
@@ -396,21 +407,40 @@ export default function App() {
               <p>密钥只保存在本机浏览器，不会上传到任何服务器。</p>
             </div>
             <div className="head-actions">
-              <button
-                className="quick primary"
-                onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('review.html') })}
+              <select
+                className="ui-lang"
+                value={uiLang}
+                aria-label="界面语言"
+                onChange={async (event) => {
+                  const next = event.target.value as UiLang;
+                  setUiLang(next);
+                  await saveUiLang(next);
+                  location.reload();
+                }}
               >
-                复习{vocab && dueVocabItems(vocab.items).length ? ` · ${dueVocabItems(vocab.items).length}` : ''}
-              </button>
-              <button
-                className="quick"
-                onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('vocab.html') })}
-              >
-                单词本管理{vocab ? ` · ${vocab.items.length}` : ''}
-              </button>
-              <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>
-                {vocabBusy ? '同步中…' : '同步'}
-              </button>
+                <option value="auto">自动 · Auto</option>
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+              </select>
+              {wizardDone && (
+                <>
+                  <button
+                    className="quick primary"
+                    onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('review.html') })}
+                  >
+                    复习{vocab && dueVocabItems(vocab.items).length ? ` · ${dueVocabItems(vocab.items).length}` : ''}
+                  </button>
+                  <button
+                    className="quick"
+                    onClick={() => void chrome.tabs.create({ url: chrome.runtime.getURL('vocab.html') })}
+                  >
+                    单词本管理{vocab ? ` · ${vocab.items.length}` : ''}
+                  </button>
+                  <button className="quick" onClick={() => void syncVocabNow()} disabled={vocabBusy}>
+                    {vocabBusy ? '同步中…' : '同步'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -442,6 +472,14 @@ export default function App() {
 
       <div className="wrap content">
 
+      {wizardDone && <div className="usage-strip">
+        <div className="usage-copy">
+          <b>怎么用</b>
+          <span>选中文本按 <kbd>t</kbd>；整页按 <kbd>Alt + T</kbd>；输入框双击空格。</span>
+        </div>
+        <a className="quick" href="https://shixiuhai.github.io/transflow/usage.html" target="_blank" rel="noreferrer">使用说明</a>
+      </div>}
+
       {!wizardDone && wizardStep === null && (
         <div className="banner">
           <div>
@@ -457,7 +495,7 @@ export default function App() {
           <div className="wizard-top">
             <div>
               <b>快速配置</b>
-              <span>第 {wizardStep + 1} / 3 步</span>
+              <span>{currentUiLang() === 'en' ? `Step ${wizardStep + 1} of 3` : `第 ${wizardStep + 1} / 3 步`}</span>
             </div>
             <div className="wizard-dots">
               {[0, 1, 2].map((step) => (
@@ -509,8 +547,7 @@ export default function App() {
                   获取密钥：<a href={current.keyUrl} target="_blank" rel="noreferrer">{current.keyUrl}</a>
                 </div>
               )}
-              <div className="wizard-actions">
-                <button className="btn" onClick={() => setWizardStep(0)}>上一步</button>
+              <div className="actions">
                 <button className="btn" onClick={() => void test()} disabled={busy}>测试连接</button>
                 {status && <span className={`status ${status.kind}`}>{status.text}</span>}
               </div>
@@ -1032,10 +1069,18 @@ export default function App() {
 
       <div className="card" data-section="about">
         <h2>关于</h2>
-        <p className="desc">
-          TransFlow v{chrome.runtime.getManifest().version} · MIT · github.com/shixiuhai/transflow
-        </p>
-        {settings && <div className="hint">当前渠道：{settings.provider.active}</div>}
+        <p className="desc">快速、开源的双语网页阅读层。没有账号、没有遥测；译文只发送到你选择的翻译渠道。</p>
+        <div className="about-meta">
+          <span>版本 <b>{chrome.runtime.getManifest().version}</b></span>
+          <span>许可 <b>MIT</b></span>
+          <span>当前渠道 <b>{PROVIDERS.find((provider) => provider.id === active)?.name ?? active}</b></span>
+        </div>
+        <div className="about-links">
+          <a href="https://shixiuhai.github.io/transflow/usage.html" target="_blank" rel="noreferrer">使用说明</a>
+          <a href="https://shixiuhai.github.io/transflow/privacy.html" target="_blank" rel="noreferrer">隐私政策</a>
+          <a href="https://github.com/shixiuhai/transflow" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/shixiuhai/transflow/issues" target="_blank" rel="noreferrer">问题反馈</a>
+        </div>
       </div>
 
       <div className="footer">译流 TransFlow · 一个快速、开源的双语阅读层</div>

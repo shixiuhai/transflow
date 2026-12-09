@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Release notes</title>
+<style>
+body{max-width:900px;margin:40px auto;padding:0 24px;font:16px/1.65 -apple-system,Segoe UI,sans-serif;color:#17202a;background:#fff}
+h1{font-size:32px;line-height:1.2}h2{font-size:22px;margin-top:32px}
+table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:9px 10px;border:1px solid #d8dee4;text-align:left;vertical-align:top}
+th{background:#f6f8fa}code{background:#f2f4f7;padding:1px 4px;border-radius:3px}
+blockquote{margin:22px 0;padding:8px 16px;border-left:3px solid #0f766e;color:#4b5b60}
+@media(max-width:520px){body{font-size:15px;padding:0 14px}table{font-size:13px}}
+</style></head><body>
+<h1>TransFlow 1.21 release notes</h1>
+<p>This release focuses on reading comfort and predictable keyboard behavior across long articles.</p>
+<h2>Changes</h2>
+<ul><li>Selection translation now keeps the original highlight.</li><li>Full-page toggle uses <code>Alt+T</code> instead of a single letter.</li><li>Long source text can be expanded inside the bubble.</li></ul>
+<h2>Provider behavior</h2>
+<table><thead><tr><th>Provider</th><th>Free tier</th><th>Fallback</th></tr></thead><tbody>
+<tr><td>Volcengine</td><td>2M chars / month</td><td>Yes</td></tr>
+<tr><td>Baidu</td><td>1M chars / month</td><td>Yes</td></tr>
+<tr><td>OpenAI-compatible</td><td>Pay per token</td><td>Optional</td></tr>
+</tbody></table>
+<blockquote>A translation layer should preserve the page, not replace its voice.</blockquote>
+<h2>Upgrade notes</h2>
+<p>If you use an older build, remove it before installing this version. Wordbook data can be restored with your UUID.</p>
+</body></html>

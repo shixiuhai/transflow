@@ -1,0 +1,26 @@
+{
+  "appName": {
+    "message": "译流 TransFlow"
+  },
+  "appDesc": {
+    "message": "快速、开源的双语网页翻译扩展：整页双语、划词、输入框翻译。"
+  },
+  "menuSelection": {
+    "message": "翻译选中文本"
+  },
+  "menuPage": {
+    "message": "翻译/还原整页"
+  },
+  "menuRestore": {
+    "message": "还原原文"
+  },
+  "commandSelection": {
+    "message": "翻译选中文本"
+  },
+  "commandPage": {
+    "message": "翻译整页 / 还原"
+  },
+  "commandInput": {
+    "message": "翻译输入框"
+  }
+}

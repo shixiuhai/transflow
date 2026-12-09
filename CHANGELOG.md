@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.24.0
+
+### Localization
+- 新增 English UI：设置、弹窗、单词本、复习、内容气泡、toast、ambient bar、右键菜单和命令说明。
+- `_locales/en` + `_locales/zh_CN`，`default_locale: zh_CN`；界面语言支持 Auto / 中文 / English。
+- 增加双语使用说明页 `docs/usage.html`。
+
+### Layout / onboarding
+- 设置页强制 `open_in_tab: true`，修复从 chrome://extensions 打开时被窄对话框挤压的变形。
+- 560px 以下紧凑布局：单列渠道、16px 卡片、语言选择全宽、快捷操作三列。
+- 首次打开自动进入 3 步向导；完成前隐藏 Review / Wordbook / Sync 快捷操作。
+- 去掉向导里重复的“上一步”；增加 How to use 三条快捷键提示。
+- About 增加版本、许可、当前渠道、使用说明、隐私、GitHub、Issues。
+- 渠道测试：字段变更清除旧状态；未填写密钥时给出明确提示。
+
+### Page translation modes
+- 标题译文从 0.52em 的 8–9px 提升到 1.6rem / 1.25rem / 1.05rem 的可读层级。
+- 仅译文模式保存/恢复 `innerHTML`，不再丢失链接、强调和行内代码。
+- 列表译文放进 `<li>`，表格译文留在单元格内。
+- 遮罩模式支持 Tab 聚焦、Enter/Space/点击显形，触屏可用。
+
+### Verification
+- 61 单测。
+- English UI 全页面中文残留扫描：0。
+- 1440/1024/390 页面模式视觉 harness 与截图。
+
 ## 1.21.4
 
 修「改 UUID 保存不了」——根因不在界面，在服务端契约：

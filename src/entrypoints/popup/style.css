@@ -50,7 +50,7 @@ body { width: 360px; }
 .tabs button.on { color: var(--tf-accent-strong); background: var(--tf-accent-soft); font-weight: 650; }
 .tabs button.on svg { stroke-width: 1.9; }
 .hint { font-size: 11px; color: var(--tf-faint); padding: 6px 0 2px; }
-.hint a { color: var(--tf-accent); text-decoration: none; }
+.hint a { color: var(--tf-accent); text-decoration: none; margin-left: 4px; }
 
 .diag {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
