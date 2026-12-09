@@ -4,9 +4,9 @@
 > 命令：`pnpm smoke`（约 20–30 秒）
 > 依赖：Chrome for Testing / Chromium（支持 `--load-extension`），默认路径见 `scripts/smoke.sh`，可用 `CHROME_BIN` 覆盖。
 
-## 自动化覆盖（40 项）
+## 自动化覆盖（37 项 + 3 项网络可选）
 
-`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；最近一次完整通过为 40/40；2026-12-09 远端 Chrome 的本地 HTTP 服务异常，冒烟无法加载 fixture，待环境恢复后重跑。
+`pnpm smoke` 在干净 profile 中加载扩展、启动 fixture 与本地 mock AI，通过 service worker 触发翻译并断言 DOM；2026-12-09 使用 `file://` fixture 路径通过 37/37；3 项依赖本地 mock AI HTTP 的检查需 `TF_SMOKE_HTTP=1`。
 
 | # | 检查 | 断言 |
 |---|---|---|

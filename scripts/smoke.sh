@@ -27,7 +27,8 @@ AI_PID=$!
   --disable-extensions-except="$ROOT/.output/chrome-mv3" \
   --load-extension="$ROOT/.output/chrome-mv3" \
   --remote-debugging-port="$CDP_PORT" --user-data-dir="$PROFILE" \
-  "http://127.0.0.1:$HTTP_PORT/article.html" >/tmp/tf-smoke-chrome.log 2>&1 &
+  --allow-file-access-from-files \
+  "file://$ROOT/tests/fixtures/article.html" >/tmp/tf-smoke-chrome.log 2>&1 &
 CHROME_PID=$!
 
 cleanup() {
