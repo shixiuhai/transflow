@@ -38,3 +38,13 @@ CWS 专用包不再挂在主 Release，避免普通用户误下。单独预发�
 https://github.com/shixiuhai/transflow/releases/tag/v1.21.0-cws
 
 主 Release 只保留普通安装包 `transflow-<version>-chrome.zip` 与 `.crx`。
+
+## 当前状态（2026-12-09）
+
+- 已发布版本：`1.21.3`
+- 草稿版本：`1.24.1`（已提交审核）
+- 状态：`待审核`
+- 条目 ID：`gcipikmjjaoenammbcmhcekhnikcdlmd`
+- 商品说明已更新为中英双语。
+
+审核通过后才会替换线上版本。
