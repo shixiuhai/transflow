@@ -20,6 +20,7 @@ import {
 import type { VocabState } from '../../core/vocab/types';
 import type { PageMode } from '../../core/settings/schema';
 import { currentUiLang, loadUiLang, saveUiLang, type UiLang } from '../../core/i18n';
+import Select from '../../ui/Select';
 
 const send = <T,>(message: RuntimeMessage) =>
   chrome.runtime.sendMessage(message) as Promise<RuntimeResponse<T>>;
@@ -407,21 +408,21 @@ export default function App() {
               <p>密钥只保存在本机浏览器，不会上传到任何服务器。</p>
             </div>
             <div className="head-actions">
-              <select
-                className="ui-lang"
+              <Select
+                className="ui-lang-select"
+                ariaLabel="界面语言"
                 value={uiLang}
-                aria-label="界面语言"
-                onChange={async (event) => {
-                  const next = event.target.value as UiLang;
-                  setUiLang(next);
-                  await saveUiLang(next);
+                options={[
+                  { value: 'auto', label: '自动 · Auto' },
+                  { value: 'zh', label: '中文' },
+                  { value: 'en', label: 'English' },
+                ]}
+                onChange={async (next) => {
+                  setUiLang(next as UiLang);
+                  await saveUiLang(next as UiLang);
                   location.reload();
                 }}
-              >
-                <option value="auto">自动 · Auto</option>
-                <option value="zh">中文</option>
-                <option value="en">English</option>
-              </select>
+              />
               {wizardDone && (
                 <>
                   <button
@@ -559,11 +560,13 @@ export default function App() {
               <p className="desc">选择默认目标语言。划词、整页、输入框都会使用它。</p>
               <div className="field" style={{ marginTop: 0, maxWidth: 260 }}>
                 <label htmlFor="wizard-target">目标语言</label>
-                <select id="wizard-target" value={target} onChange={(e) => setTarget(e.target.value)}>
-                  {LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => (
-                    <option key={lang.code} value={lang.code}>{lang.name}</option>
-                  ))}
-                </select>
+                <Select
+                  id="wizard-target"
+                  ariaLabel="目标语言"
+                  value={target}
+                  options={LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => ({ value: lang.code, label: lang.name }))}
+                  onChange={setTarget}
+                />
               </div>
             </>
           )}
@@ -647,20 +650,28 @@ export default function App() {
         <div className="grid2">
           <div className="field" style={{ marginTop: 0 }}>
             <label htmlFor="targetLang">目标语言</label>
-            <select id="targetLang" value={target} onChange={(e) => setTarget(e.target.value)}>
-              {LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => (
-                <option key={lang.code} value={lang.code}>{lang.name}</option>
-              ))}
-            </select>
+            <Select
+              id="targetLang"
+              ariaLabel="目标语言"
+              value={target}
+              options={LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => ({ value: lang.code, label: lang.name }))}
+              onChange={setTarget}
+            />
           </div>
           <div className="field" style={{ marginTop: 0 }}>
             <label htmlFor="pageMode">译文样式</label>
-            <select id="pageMode" value={mode} onChange={(e) => setMode(e.target.value as PageMode)}>
-              <option value="blend">融入 · 左细线（推荐）</option>
-              <option value="card">轻卡片 · 彩色底</option>
-              <option value="mask">遮罩 · 悬停显形</option>
-              <option value="replace">仅译文 · 替换原文</option>
-            </select>
+            <Select
+              id="pageMode"
+              ariaLabel="译文样式"
+              value={mode}
+              onChange={(next) => setMode(next as PageMode)}
+              options={[
+                { value: 'blend', label: '融入 · 左细线（推荐）' },
+                { value: 'card', label: '轻卡片 · 彩色底' },
+                { value: 'mask', label: '遮罩 · 悬停显形' },
+                { value: 'replace', label: '仅译文 · 替换原文' },
+              ]}
+            />
           </div>
         </div>
         <div className="actions">
@@ -676,15 +687,17 @@ export default function App() {
         <div className="grid2">
           <div className="field" style={{ marginTop: 0 }}>
             <label htmlFor="selectionTrigger">触发方式</label>
-            <select
+            <Select
               id="selectionTrigger"
+              ariaLabel="触发方式"
               value={selectionTrigger}
-              onChange={(e) => setSelectionTrigger(e.target.value as 'button' | 'shortcut' | 'both')}
-            >
-              <option value="both">浮标 + 快捷键</option>
-              <option value="button">仅浮标按钮</option>
-              <option value="shortcut">仅快捷键</option>
-            </select>
+              onChange={(next) => setSelectionTrigger(next as 'button' | 'shortcut' | 'both')}
+              options={[
+                { value: 'both', label: '浮标 + 快捷键' },
+                { value: 'button', label: '仅浮标按钮' },
+                { value: 'shortcut', label: '仅快捷键' },
+              ]}
+            />
           </div>
           <div className="field" style={{ marginTop: 0 }}>
             <label htmlFor="selectionKeys">快捷键</label>
@@ -692,16 +705,18 @@ export default function App() {
           </div>
           <div className="field" style={{ marginTop: 0 }}>
             <label htmlFor="bubbleStyle">气泡样式</label>
-            <select
+            <Select
               id="bubbleStyle"
+              ariaLabel="气泡样式"
               value={bubbleStyle}
-              onChange={(e) => setBubbleStyle(e.target.value as typeof bubbleStyle)}
-            >
-              <option value="paper">暖纸 · 护眼（推荐）</option>
-              <option value="auto">跟随页面 · 自动深浅</option>
-              <option value="glass">毛玻璃 · 轻透</option>
-              <option value="contrast">高对比 · 深色</option>
-            </select>
+              onChange={(next) => setBubbleStyle(next as typeof bubbleStyle)}
+              options={[
+                { value: 'paper', label: '暖纸 · 护眼（推荐）' },
+                { value: 'auto', label: '跟随页面 · 自动深浅' },
+                { value: 'glass', label: '毛玻璃 · 轻透' },
+                { value: 'contrast', label: '高对比 · 深色' },
+              ]}
+            />
           </div>
         </div>
         <label className="checkline">
@@ -1024,21 +1039,22 @@ export default function App() {
         <div className="vocab-summary">
           <span><b>{vocab?.items.length ?? 0}</b> 条 · <b>{vocab ? dueVocabItems(vocab.items).length : 0}</b> 待复习</span>
           <label htmlFor="vocabSchedule">自动同步
-            <select
+            <Select
               id="vocabSchedule"
+              ariaLabel="自动同步"
               value={vocab?.sync.auto ? String(vocab.sync.intervalMinutes) : 'manual'}
-              onChange={(e) => {
-                const value = e.target.value;
+              onChange={(value) => {
                 if (value === 'manual') void updateVocabSchedule(false, 360);
                 else void updateVocabSchedule(true, Number(value));
               }}
-            >
-              <option value="60">每 1 小时</option>
-              <option value="360">每 6 小时（推荐）</option>
-              <option value="720">每 12 小时</option>
-              <option value="1440">每 24 小时</option>
-              <option value="manual">仅手动</option>
-            </select>
+              options={[
+                { value: '60', label: '每 1 小时' },
+                { value: '360', label: '每 6 小时（推荐）' },
+                { value: '720', label: '每 12 小时' },
+                { value: '1440', label: '每 24 小时' },
+                { value: 'manual', label: '仅手动' },
+              ]}
+            />
           </label>
         </div>
 

@@ -200,7 +200,7 @@ const STYLE = `
   }
   .row button {
     border: 0; background: transparent; font: inherit; font-size: 12px; color: inherit; opacity: .78;
-    padding: 5px 8px; border-radius: 6px; cursor: pointer;
+    padding: 5px 8px; min-height: 28px; border-radius: 6px; cursor: pointer;
   }
   .row button:hover { background: color-mix(in srgb, currentColor 10%, transparent); opacity: 1; }
   .spacer { flex: 1; }

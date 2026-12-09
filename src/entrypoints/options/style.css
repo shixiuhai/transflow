@@ -234,9 +234,9 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
   .head { gap: 10px; }
   .head h1 { font-size: 18px; }
   .head p { max-width: 34ch; line-height: 1.5; }
-  .head-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .head-actions .quick { justify-content: center; padding-inline: 6px; }
-  .head-actions .ui-lang { grid-column: 1 / -1; width: 100%; }
+  .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .head-actions .quick { justify-content: center; padding-inline: 8px; flex: 1 1 auto; min-width: 0; }
+  .head-actions .ui-lang-select { order: -1; flex: 0 0 132px; width: 132px; margin-left: auto; }
   .usage-strip { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 12px; }
   .usage-strip .quick { width: 100%; justify-content: center; }
   .card { padding: 16px; border-radius: 12px; }
@@ -252,3 +252,5 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
 .about-links { display:flex; gap:8px; flex-wrap:wrap; }
 .about-links a { font-size:12px; color:var(--tf-accent); text-decoration:none; border:1px solid var(--tf-line); border-radius:8px; padding:7px 10px; }
 .about-links a:hover { background:var(--tf-bg-soft); }
+.ui-lang-select { width: 132px; flex: none; }
+.ui-lang-select .tf-select-trigger { height: 34px; font-size: 12px; }

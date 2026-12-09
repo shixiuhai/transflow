@@ -89,3 +89,6 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
 .editor textarea:focus, .editor textarea:focus-visible { outline: none; border-bottom-color: var(--tf-accent); }
 
 .result .acts button.speaking { background: var(--tf-accent-soft); color: var(--tf-accent); opacity: 1; font-weight: 650; }
+.langrow .tf-select { flex: 1; min-width: 0; }
+.langrow .tf-select-trigger { height: 32px; border: 0; background: transparent; padding: 4px 2px; font-size: 12.5px; }
+.langrow .tf-select-trigger:hover { background: var(--tf-bg-soft); }

@@ -40,7 +40,7 @@ button { cursor: pointer; }
 .chips button.on { background: var(--tf-accent); color: var(--tf-on-accent); }
 .toolbar select { height: 34px; border: 1px solid var(--tf-line); border-radius: 8px; padding: 0 8px; background: var(--tf-bg-soft); font-size: 12px; color: var(--tf-ink); }
 .tools { display: flex; gap: 4px; flex-wrap: wrap; }
-.tools button { border: 1px solid var(--tf-line); background: var(--tf-bg); color: var(--tf-muted); border-radius: 7px; padding: 6px 9px; font-size: 11px; white-space: nowrap; }
+.tools button { min-height: var(--tf-control-h-sm); border: 1px solid var(--tf-line); background: var(--tf-bg); color: var(--tf-muted); border-radius: 7px; padding: 5px 9px; font-size: 11.5px; white-space: nowrap; }
 .tools button:hover { background: var(--tf-accent-soft); color: var(--tf-ink); }
 .syncbox { margin-top: 10px; background: var(--tf-bg); border: 1px solid var(--tf-line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; box-shadow: var(--tf-shadow-card); }
 .uuid, .restore { display: flex; gap: 8px; align-items: center; }
@@ -70,8 +70,8 @@ button { cursor: pointer; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tf-line); }
 .dots i.on { background: var(--tf-accent); }
 .meta small { font-size: 10px; color: var(--tf-faint); }
-.row-actions { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; max-width: 180px; }
-.row-actions button { border: 0; background: transparent; color: var(--tf-muted); border-radius: 6px; padding: 4px 6px; font-size: 11px; }
+.row-actions { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; max-width: 240px; }
+.row-actions button { min-height: 28px; border: 0; background: transparent; color: var(--tf-muted); border-radius: 6px; padding: 4px 6px; font-size: 11px; }
 .row-actions button:hover { background: var(--tf-accent-soft); color: var(--tf-accent); }
 .row-actions .danger-link:hover { background: color-mix(in srgb, var(--tf-danger) 8%, transparent); }
 .empty { padding: 42px; text-align: center; color: var(--tf-muted); font-size: 13px; display: grid; gap: 12px; justify-items: center; }
@@ -108,3 +108,7 @@ button { cursor: pointer; }
 .word-modal-actions .secondary { padding: 6px 10px; font-size: 11.5px; }
 
 .toast.err { background: var(--tf-danger); color: #fff; }
+.toolbar .tf-select { width: auto; min-width: 132px; }
+.toolbar .tf-select-trigger { height: 34px; border-radius: 8px; background: var(--tf-bg-soft); font-size: 12px; }
+
+@media (max-width: 620px) { .row-actions { max-width: 180px; } }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { translateUi } from '../../core/i18n';
 import {
   dueVocabItems,
   gradeVocabItem,
@@ -183,7 +184,7 @@ export default function App() {
             {empty ? (
               <button className="primary" onClick={() => start(true)} disabled={!state.items.length}>复习全部</button>
             ) : (
-              <button className="primary" onClick={() => start(false)}>开始复习 · {dueCount}</button>
+              <button className="primary" onClick={() => start(false)}>{translateUi(`开始复习 · ${dueCount}`)}</button>
             )}
             {!empty && <button className="secondary" onClick={() => start(true)}>复习全部 {state.items.length}</button>}
             <button className="ghost" onClick={goOptions}>回设置</button>

@@ -16,6 +16,7 @@ import {
 import type { VocabItem, VocabState } from '../../core/vocab/types';
 import { DEFAULT_SYNC_URL } from '../../core/vocab/sync';
 import WordBreakdown from '../../ui/WordBreakdown';
+import Select from '../../ui/Select';
 import { copyText } from '../../core/clipboard';
 import { useSpeech } from '../../ui/useSpeech';
 import './style.css';
@@ -280,15 +281,22 @@ export default function App() {
             <button key={id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>{label}</button>
           ))}
         </div>
-        <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="标签筛选">
-          <option value="">全部标签</option>
-          {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-        </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="排序">
-          <option value="updated">最近更新</option>
-          <option value="due">复习时间</option>
-          <option value="alpha">字母顺序</option>
-        </select>
+        <Select
+          value={tagFilter}
+          onChange={setTagFilter}
+          ariaLabel="标签筛选"
+          options={[{ value: '', label: '全部标签' }, ...allTags.map((tag) => ({ value: tag, label: tag }))]}
+        />
+        <Select
+          value={sort}
+          onChange={(value) => setSort(value as Sort)}
+          ariaLabel="排序"
+          options={[
+            { value: 'updated', label: '最近更新' },
+            { value: 'due', label: '复习时间' },
+            { value: 'alpha', label: '字母顺序' },
+          ]}
+        />
         <div className="tools">
           <button onClick={() => setEditor(emptyEditor())}>＋ 添加</button>
           <button onClick={() => fileRef.current?.click()}>导入</button>

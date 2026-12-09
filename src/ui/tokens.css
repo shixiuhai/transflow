@@ -13,6 +13,9 @@
   --tf-on-accent: #FFFFFF;
   --tf-danger: #B42318;
   --tf-warn: #B54708;
+  --tf-control-h: 38px;
+  --tf-control-h-sm: 32px;
+  --tf-control-radius: 9px;
   --tf-radius-sm: 8px;
   --tf-radius: 10px;
   --tf-radius-lg: 16px;

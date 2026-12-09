@@ -6,6 +6,7 @@ import { dueVocabItems, loadVocab } from '../../core/vocab/store';
 import { TabIcon } from './TabIcon';
 import { copyText } from '../../core/clipboard';
 import { useSpeech } from '../../ui/useSpeech';
+import Select from '../../ui/Select';
 
 const send = <T,>(message: RuntimeMessage) =>
   chrome.runtime.sendMessage(message) as Promise<RuntimeResponse<T>>;
@@ -212,23 +213,21 @@ export default function App() {
       </div>}
 
       <div className="langrow">
-        <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="源语言">
-          {LANGUAGES.map((lang) => (
-            <option key={lang.code} value={lang.code}>
-              {lang.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={from}
+          onChange={setFrom}
+          ariaLabel="源语言"
+          options={LANGUAGES.map((lang) => ({ value: lang.code, label: lang.name }))}
+        />
         <button className="swap" onClick={swap} title="交换语言" aria-label="交换语言">
           ⇄
         </button>
-        <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="目标语言">
-          {LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => (
-            <option key={lang.code} value={lang.code}>
-              {lang.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={to}
+          onChange={setTo}
+          ariaLabel="目标语言"
+          options={LANGUAGES.filter((lang) => lang.code !== 'auto').map((lang) => ({ value: lang.code, label: lang.name }))}
+        />
       </div>
 
       <div className="editor">
