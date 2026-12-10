@@ -150,7 +150,7 @@ body { background: var(--tf-bg-soft); min-height: 100vh; }
 }
 
 @media (max-width: 560px) {
-  :root { --content-w: 100% - 28px; }
+  :root { --content-w: 100% - 48px; }
   .pagehead { padding-top: 18px; }
   .content { padding: 16px 0 36px; }
 }

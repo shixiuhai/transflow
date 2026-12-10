@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.25.3
+
+- Narrow settings page: side margin 28 → 48px total (24px each side) so cards no longer hug the browser edge.
+- Re-captured the narrow settings screenshot from the actual Chrome window (tab bar + address bar), including the full page inside the browser.
+- Screenshot gallery: `docs/screenshots-browser/settings-500.png`.
+
+
 ## 1.25.2
 
 - 内容气泡跟随 `tf:uiLang` 变化：`＋单词本`、拆词、拖动把手、顶部状态条品牌全部本地化。
