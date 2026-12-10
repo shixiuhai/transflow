@@ -41,8 +41,9 @@ https://github.com/shixiuhai/transflow/releases/tag/v1.21.0-cws
 
 ## 当前状态（2026-12-10）
 
-- 已发布版本：`1.24.1`（公开发布）
-- 待审核版本：`1.25.3`（已提交审核，开启通过后自动发布）
+- 已发布版本：`1.25.3`（公开发布）
+- 上一版本：`1.24.1`
+- 待审核版本：无
 - 条目 ID：`gcipikmjjaoenammbcmhcekhnikcdlmd`
 - 商品说明为中英双语。
 - 新截图位于 `docs/screenshots-browser/`，商店尺寸图位于 `docs/store-browser/`。
