@@ -67,3 +67,8 @@ Added and displayed, in English UI:
 - `serendipity` → `意外发现美好事物的能力`, `en → zh`
 
 The Chinese terms are user content and are not translated by the UI dictionary; direction labels and review cards preserve `zh → en`.
+
+
+### Narrow full-browser framing
+
+`settings-500.png` was re-captured from the Chrome window itself at a narrow width. It now includes the complete tab/address chrome, the full settings page inside the browser, and 24px page side margins; it is not a cropped extension panel or a desktop capture with another window behind.
