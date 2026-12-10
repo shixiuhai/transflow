@@ -21,7 +21,7 @@ pnpm pack:cws
 1. 打开 CWS 开发者信息中心 → 译流 TransFlow → 文件包。
 2. 上传 `.output/transflow-<version>-cws.zip`。
 3. 商品详情：类别选「工具」/「生产工具」，语言中文（简体）。
-4. 截图使用 `docs/store/01-bilingual.png` … `05-vocab.png`（1280×800）。
+4. 截图使用 `docs/store-browser/*.jpg`（1280×800，真实 Chrome 窗口：popup 浮于页面、设置、复习、单词本、气泡/整页翻译）。
 5. 隐私权：说明翻译文本会发送到用户选择的翻译渠道；同步服务为作者自建 `transflow.yizhiweb.top`，仅存词库 JSON；无遥测。
 6. 分发：公开、免费。
 7. 提交审核。
@@ -39,12 +39,10 @@ https://github.com/shixiuhai/transflow/releases/tag/v1.21.0-cws
 
 主 Release 只保留普通安装包 `transflow-<version>-chrome.zip` 与 `.crx`。
 
-## 当前状态（2026-12-09）
+## 当前状态（2026-12-10）
 
-- 已发布版本：`1.21.3`
-- 草稿版本：`1.24.1`（已提交审核）
-- 状态：`待审核`
+- 已发布版本：`1.24.1`（公开发布）
+- 待审核版本：`1.25.3`（已提交审核，开启通过后自动发布）
 - 条目 ID：`gcipikmjjaoenammbcmhcekhnikcdlmd`
-- 商品说明已更新为中英双语。
-
-审核通过后才会替换线上版本。
+- 商品说明为中英双语。
+- 新截图位于 `docs/screenshots-browser/`，商店尺寸图位于 `docs/store-browser/`。
