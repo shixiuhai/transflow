@@ -190,6 +190,10 @@ export default function App() {
         patch: {
           provider: { active, fallback: [], configs },
           language: { ...(settings?.language ?? { source: 'auto', target }), target },
+          selection: {
+            ...(settings?.selection ?? { enabled: true, target, trigger: selectionTrigger, keys: selectionKeys }),
+            target,
+          },
         } as unknown as Partial<Settings>,
       });
       if (response.ok) setSettings(response.data);
@@ -353,6 +357,7 @@ export default function App() {
           page: { ...(settings?.page ?? { mode, autoTranslate: false, maxSegments: 2000, includeIframes: false, rules: [] }), mode },
           selection: {
             ...(settings?.selection ?? { enabled: true, target, trigger: selectionTrigger, keys: selectionKeys }),
+            target,
             trigger: selectionTrigger,
             keys: selectionKeys,
             bubbleStyle,

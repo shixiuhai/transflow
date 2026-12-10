@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.4
+
+- 修复设置页修改「目标语言」后，划词气泡仍沿用旧 `selection.target` 的问题；设置与向导现在同时同步 `language.target` 和 `selection.target`。
+
+
 ## 1.25.3
 
 - Narrow settings page: side margin 28 → 48px total (24px each side) so cards no longer hug the browser edge.
